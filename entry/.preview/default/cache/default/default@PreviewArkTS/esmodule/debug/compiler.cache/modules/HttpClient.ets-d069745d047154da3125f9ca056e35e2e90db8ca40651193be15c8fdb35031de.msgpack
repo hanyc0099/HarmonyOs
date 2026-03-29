@@ -1,0 +1,511 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚÈimport http from '@ohos.net.http';
+import promptAction from "@ohos.promptAction";
+import fileIo from '@ohos.file.fs';
+import util from '@ohos.util';
+const BASE_URL = 'http://192.168.10.3:8000/api';
+const MEDIA_BASE_URL = 'http://192.168.10.3:8000';
+class HttpClient {
+    constructor() {
+        this.token = '';
+    }
+    setToken(token) {
+        this.token = token;
+        AppStorage.setOrCreate('token', token);
+    }
+    getToken() {
+        if (!this.token) {
+            this.token = AppStorage.get('token') || '';
+        }
+        return this.token;
+    }
+    clearToken() {
+        this.token = '';
+        AppStorage.delete('token');
+    }
+    getMediaUrl(path) {
+        if (!path) {
+            return '';
+        }
+        if (path.startsWith('http')) {
+            return path;
+        }
+        return `${MEDIA_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+    }
+    buildUrl(path) {
+        if (path.startsWith('http')) {
+            return path;
+        }
+        return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+    }
+    buildQueryString(data) {
+        const parts = [];
+        const entries = Object.entries(data);
+        for (let i = 0; i < entries.length; i++) {
+            const key = entries[i][0];
+            const value = entries[i][1];
+            if (value !== undefined && value !== null) {
+                parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+            }
+        }
+        return parts.join('&');
+    }
+    async request(method, path, data, options) {
+        const httpRequest = http.createHttp();
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        const token = this.getToken();
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        const url = this.buildUrl(path);
+        try {
+            let response;
+            if (method === 'GET') {
+                let fullUrl = url;
+                if (data) {
+                    const queryString = this.buildQueryString(data);
+                    if (queryString.length > 0) {
+                        fullUrl += `?${queryString}`;
+                    }
+                }
+                response = await httpRequest.request(fullUrl, {
+                    method: http.RequestMethod.GET,
+                    header: headers,
+                    expectDataType: http.HttpDataType.OBJECT
+                });
+            }
+            else {
+                response = await httpRequest.request(url, {
+                    method: this.getMethod(method),
+                    header: headers,
+                    extraData: data ? JSON.stringify(data) : undefined,
+                    expectDataType: http.HttpDataType.OBJECT
+                });
+            }
+            httpRequest.destroy();
+            if (response.responseCode >= 200 && response.responseCode < 300) {
+                const result = response.result;
+                if (result.code !== 200) {
+                    if (!options || !options.hideError) {
+                        promptAction.showToast({
+                            message: result.message || 'è¯·æ±‚å¤±è´¥',
+                            duration: 2000
+                        });
+                    }
+                }
+                return result;
+            }
+            else {
+                const errorMsg = `è¯·æ±‚å¤±è´¥: ${response.responseCode}`;
+                if (!options || !options.hideError) {
+                    promptAction.showToast({ message: errorMsg, duration: 2000 });
+                }
+                return { code: response.responseCode, message: errorMsg };
+            }
+        }
+        catch (error) {
+            const errorMsg = 'ç½‘ç»œé”™è¯¯ï¼Œè¯·æ£€æŸ¥ç½‘ç»œè¿æ¥';
+            if (!options || !options.hideError) {
+                promptAction.showToast({ message: errorMsg, duration: 2000 });
+            }
+            console.error('HTTP Error:', error);
+            return { code: -1, message: errorMsg };
+        }
+    }
+    getMethod(method) {
+        switch (method) {
+            case 'POST': return http.RequestMethod.POST;
+            case 'PUT': return http.RequestMethod.PUT;
+            case 'DELETE': return http.RequestMethod.DELETE;
+            default: return http.RequestMethod.GET;
+        }
+    }
+    async get(path, params, options) {
+        return this.request('GET', path, params, options);
+    }
+    async post(path, data, options) {
+        return this.request('POST', path, data, options);
+    }
+    async put(path, data, options) {
+        return this.request('PUT', path, data, options);
+    }
+    async delete(path, options) {
+        return this.request('DELETE', path, undefined, options);
+    }
+    async uploadFile(path, fileUri, fileKey) {
+        const httpRequest = http.createHttp();
+        const url = this.buildUrl(path);
+        const token = this.getToken();
+        try {
+            // è¯»å–æ–‡ä»¶
+            const file = fileIo.openSync(fileUri, fileIo.OpenMode.READ_ONLY);
+            const stat = fileIo.statSync(file.fd);
+            const buffer = new ArrayBuffer(stat.size);
+            fileIo.readSync(file.fd, buffer);
+            fileIo.closeSync(file);
+            // æ„å»ºmultipart/form-data
+            const boundary = '----WebKitFormBoundary' + Date.now();
+            const contentType = `multipart/form-data; boundary=${boundary}`;
+            // æ„å»ºè¯·æ±‚ä½“
+            const encoder = new util.TextEncoder();
+            const decoder = new util.TextDecoder();
+            let body = '';
+            body += `--${boundary}\r\n`;
+            body += `Content-Disposition: form-data; name="${fileKey}"; filename="avatar.jpg"\r\n`;
+            body += `Content-Type: image/jpeg\r\n\r\n`;
+            const headerBytes = encoder.encode(body);
+            const footerBytes = encoder.encode(`\r\n--${boundary}--\r\n`);
+            // åˆå¹¶æ•°æ®
+            const totalLength = headerBytes.byteLength + buffer.byteLength + footerBytes.byteLength;
+            const combinedBuffer = new ArrayBuffer(totalLength);
+            const combinedView = new Uint8Array(combinedBuffer);
+            combinedView.set(new Uint8Array(headerBytes.buffer), 0);
+            combinedView.set(new Uint8Array(buffer), headerBytes.byteLength);
+            combinedView.set(new Uint8Array(footerBytes.buffer), headerBytes.byteLength + buffer.byteLength);
+            const headers = {
+                'Content-Type': contentType
+            };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            const response = await httpRequest.request(url, {
+                method: http.RequestMethod.POST,
+                header: headers,
+                extraData: combinedBuffer,
+                expectDataType: http.HttpDataType.OBJECT
+            });
+            httpRequest.destroy();
+            if (response.responseCode >= 200 && response.responseCode < 300) {
+                const result = response.result;
+                if (result.code !== 200) {
+                    promptAction.showToast({
+                        message: result.message || 'ä¸Šä¼ å¤±è´¥',
+                        duration: 2000
+                    });
+                }
+                return result;
+            }
+            else {
+                const errorMsg = `ä¸Šä¼ å¤±è´¥: ${response.responseCode}`;
+                promptAction.showToast({ message: errorMsg, duration: 2000 });
+                return { code: response.responseCode, message: errorMsg };
+            }
+        }
+        catch (error) {
+            const errorMsg = 'ä¸Šä¼ å¤±è´¥ï¼Œè¯·æ£€æŸ¥ç½‘ç»œ';
+            promptAction.showToast({ message: errorMsg, duration: 2000 });
+            console.error('Upload Error:', error);
+            return { code: -1, message: errorMsg };
+        }
+    }
+}
+export const httpClient = new HttpClient();
+//# sourceMappingURL=HttpClient.js.mapÂ”Ùh hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.net.http.d.tsÙl hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.promptAction.d.tsÙg hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.file.fs.d.tsÙd hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.util.d.tsÙ:D:\project\HarmonyOs\entry\src\main\ets\api\HttpClient.etsÔrBœªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo¯hostModulesInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂºD:\project\HarmonyOs\entry´D:\project\HarmonyOs¥entry¥1.0.0Ô  Ü *ÔrC’²hostDependencyName®hostModuleName¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC´../../api/HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC´../../api/HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryC¬./HttpClient¥entryºD:\project\HarmonyOs\entryÔrDÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚ”import http from '@ohos.net.http'
+import { promptAction } from '@kit.ArkUI'
+import fileIo from '@ohos.file.fs'
+import util from '@ohos.util'
+
+const BASE_URL = 'http://192.168.10.3:8000/api'
+const MEDIA_BASE_URL = 'http://192.168.10.3:8000'
+
+interface RequestOptions {
+  hideError?: boolean
+}
+
+interface ApiResponse<T> {
+  code: number
+  message?: string
+  data?: T
+  errors?: Record<string, string[]>
+}
+
+interface DataEntry {
+  key: string
+  value: string | number | boolean | null | undefined
+}
+
+class HttpClient {
+  private token: string = ''
+
+  setToken(token: string): void {
+    this.token = token
+    AppStorage.setOrCreate('token', token)
+  }
+
+  getToken(): string {
+    if (!this.token) {
+      this.token = AppStorage.get('token') || ''
+    }
+    return this.token
+  }
+
+  clearToken(): void {
+    this.token = ''
+    AppStorage.delete('token')
+  }
+
+  getMediaUrl(path: string | undefined): string {
+    if (!path) {
+      return ''
+    }
+    if (path.startsWith('http')) {
+      return path
+    }
+    return `${MEDIA_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`
+  }
+
+  private buildUrl(path: string): string {
+    if (path.startsWith('http')) {
+      return path
+    }
+    return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`
+  }
+
+  private buildQueryString(data: object): string {
+    const parts: string[] = []
+    const entries: [string, string | number | boolean | null | undefined][] = Object.entries(data)
+    for (let i = 0; i < entries.length; i++) {
+      const key: string = entries[i][0]
+      const value: string | number | boolean | null | undefined = entries[i][1]
+      if (value !== undefined && value !== null) {
+        parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+      }
+    }
+    return parts.join('&')
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    data: object | undefined,
+    options: RequestOptions | undefined
+  ): Promise<ApiResponse<T>> {
+    const httpRequest = http.createHttp()
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    }
+
+    const token = this.getToken()
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+
+    const url = this.buildUrl(path)
+
+    try {
+      let response: http.HttpResponse
+
+      if (method === 'GET') {
+        let fullUrl = url
+        if (data) {
+          const queryString = this.buildQueryString(data)
+          if (queryString.length > 0) {
+            fullUrl += `?${queryString}`
+          }
+        }
+
+        response = await httpRequest.request(fullUrl, {
+          method: http.RequestMethod.GET,
+          header: headers,
+          expectDataType: http.HttpDataType.OBJECT
+        })
+      } else {
+        response = await httpRequest.request(url, {
+          method: this.getMethod(method),
+          header: headers,
+          extraData: data ? JSON.stringify(data) : undefined,
+          expectDataType: http.HttpDataType.OBJECT
+        })
+      }
+
+      httpRequest.destroy()
+
+      if (response.responseCode >= 200 && response.responseCode < 300) {
+        const result = response.result as ApiResponse<T>
+
+        if (result.code !== 200) {
+          if (!options || !options.hideError) {
+            promptAction.showToast({
+              message: result.message || 'è¯·æ±‚å¤±è´¥',
+              duration: 2000
+            })
+          }
+        }
+
+        return result
+      } else {
+        const errorMsg = `è¯·æ±‚å¤±è´¥: ${response.responseCode}`
+        if (!options || !options.hideError) {
+          promptAction.showToast({ message: errorMsg, duration: 2000 })
+        }
+        return { code: response.responseCode, message: errorMsg }
+      }
+    } catch (error) {
+      const errorMsg = 'ç½‘ç»œé”™è¯¯ï¼Œè¯·æ£€æŸ¥ç½‘ç»œè¿æ¥'
+      if (!options || !options.hideError) {
+        promptAction.showToast({ message: errorMsg, duration: 2000 })
+      }
+      console.error('HTTP Error:', error)
+      return { code: -1, message: errorMsg }
+    }
+  }
+
+  private getMethod(method: string): http.RequestMethod {
+    switch (method) {
+      case 'POST': return http.RequestMethod.POST
+      case 'PUT': return http.RequestMethod.PUT
+      case 'DELETE': return http.RequestMethod.DELETE
+      default: return http.RequestMethod.GET
+    }
+  }
+
+  async get<T>(path: string, params: object | undefined, options: RequestOptions | undefined): Promise<ApiResponse<T>> {
+    return this.request<T>('GET', path, params, options)
+  }
+
+  async post<T>(path: string, data: object | undefined, options: RequestOptions | undefined): Promise<ApiResponse<T>> {
+    return this.request<T>('POST', path, data, options)
+  }
+
+  async put<T>(path: string, data: object | undefined, options: RequestOptions | undefined): Promise<ApiResponse<T>> {
+    return this.request<T>('PUT', path, data, options)
+  }
+
+  async delete<T>(path: string, options: RequestOptions | undefined): Promise<ApiResponse<T>> {
+    return this.request<T>('DELETE', path, undefined, options)
+  }
+
+  async uploadFile<T>(path: string, fileUri: string, fileKey: string): Promise<ApiResponse<T>> {
+    const httpRequest = http.createHttp()
+    const url = this.buildUrl(path)
+    const token = this.getToken()
+
+    try {
+      // è¯»å–æ–‡ä»¶
+      const file = fileIo.openSync(fileUri, fileIo.OpenMode.READ_ONLY)
+      const stat = fileIo.statSync(file.fd)
+      const buffer = new ArrayBuffer(stat.size)
+      fileIo.readSync(file.fd, buffer)
+      fileIo.closeSync(file)
+
+      // æ„å»ºmultipart/form-data
+      const boundary = '----WebKitFormBoundary' + Date.now()
+      const contentType = `multipart/form-data; boundary=${boundary}`
+
+      // æ„å»ºè¯·æ±‚ä½“
+      const encoder = new util.TextEncoder()
+      const decoder = new util.TextDecoder()
+
+      let body = ''
+      body += `--${boundary}\r\n`
+      body += `Content-Disposition: form-data; name="${fileKey}"; filename="avatar.jpg"\r\n`
+      body += `Content-Type: image/jpeg\r\n\r\n`
+
+      const headerBytes = encoder.encode(body)
+      const footerBytes = encoder.encode(`\r\n--${boundary}--\r\n`)
+
+      // åˆå¹¶æ•°æ®
+      const totalLength = headerBytes.byteLength + buffer.byteLength + footerBytes.byteLength
+      const combinedBuffer = new ArrayBuffer(totalLength)
+      const combinedView = new Uint8Array(combinedBuffer)
+
+      combinedView.set(new Uint8Array(headerBytes.buffer), 0)
+      combinedView.set(new Uint8Array(buffer), headerBytes.byteLength)
+      combinedView.set(new Uint8Array(footerBytes.buffer), headerBytes.byteLength + buffer.byteLength)
+
+      const headers: Record<string, string> = {
+        'Content-Type': contentType
+      }
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
+      const response = await httpRequest.request(url, {
+        method: http.RequestMethod.POST,
+        header: headers,
+        extraData: combinedBuffer,
+        expectDataType: http.HttpDataType.OBJECT
+      })
+
+      httpRequest.destroy()
+
+      if (response.responseCode >= 200 && response.responseCode < 300) {
+        const result = response.result as ApiResponse<T>
+        if (result.code !== 200) {
+          promptAction.showToast({
+            message: result.message || 'ä¸Šä¼ å¤±è´¥',
+            duration: 2000
+          })
+        }
+        return result
+      } else {
+        const errorMsg = `ä¸Šä¼ å¤±è´¥: ${response.responseCode}`
+        promptAction.showToast({ message: errorMsg, duration: 2000 })
+        return { code: response.responseCode, message: errorMsg }
+      }
+    } catch (error) {
+      const errorMsg = 'ä¸Šä¼ å¤±è´¥ï¼Œè¯·æ£€æŸ¥ç½‘ç»œ'
+      promptAction.showToast({ message: errorMsg, duration: 2000 })
+      console.error('Upload Error:', error)
+      return { code: -1, message: errorMsg }
+    }
+  }
+}
+
+export const httpClient = new HttpClient()
+export { ApiResponse, RequestOptions }
+ÀÔrE”®@ohos.net.http²@ohos.promptAction­@ohos.file.fsª@ohos.utilÔrF—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÃÙh hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.net.http.d.tsÔrG‘¯hostModulesInfoC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryC®@ohos.net.http¥entryÃªoh-resolveÂFAÃÙl hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.promptAction.d.tsAÃªoh-resolveÂFAÃÙg hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.file.fs.d.tsGC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryC­@ohos.file.fs¥entryÃªoh-resolveÂFAÃÙd hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.util.d.tsGCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryCª@ohos.util¥entryÃªoh-resolveÂ“ÔrH–§version¤fileªsourceRoot§sources¥names¨mappings­HttpClient.js ‘®HttpClient.etsÜ Ë–”    ”  ”  ”  ”!  !”"  !–”   ” 	” ” ”- )”. )–”   ” ” ” ”" "”# "–”   ” ” ” ” ” –”   ” ” ” ”/ /”0 /–”   ” ” ” ”1 1”2 1“”   ” ” ‘”  •” 
+” ” ” ” ’” Ìû ” Ìû”” ” 
+” ” —” ” ” 	” ” ” ” š” ” ” ” ” ”& "”( $”- )”. *”/ *’” ” ’”  ”  
+—” !” !” !	” !” !” !” !” "” "
+” "” "” "”# "”$ "”' "!”( ""”/ ")”0 "*”4 ".”6 "0”7 "0‘”	 #–” $” $” $” $” $” $’” %” %’” '” '—” (” (” (	” (” (” (” (˜” )” )” )” )” )”! )”" )”# )’” *” *”” ,” ,” ,” ,&•” -” -” -	” -” -”” .” .” .” .‘”	 /™” 0” 0” 0” 0” 0” 0”" 0”# 0”% 0!”” 1” 1” 1” 1‘”	 2Ü ” 3” 3” 3”  3”# 3”' 3#”( 3$”2 3.”3 3/”6 32”7 33”8 34”9 35”: 36”< 38”= 39”> 3:”? 3;”ÌB 3>”ÌE 3ÌA”ÌI 3ÌE”ÌK 3ÌG”ÌL 3ÌG’” 4” 4”” 6
+” 6” 6” 6™” 7” 7” 7” 7” 7” 7”" 7”# 7”% 7!”” 8” 8” 8” 8‘”	 9Ü ” :” :” :” :” :”! :”" :”, :(”- :)”0 :,”1 :-”2 :.”3 :/”4 :0”6 :2”7 :3”8 :4”9 :5”< :8”? :;”ÌC :?”ÌE :ÌA”ÌF :ÌA’” ;” ;”” =
+” =” =” ='–” >” >
+” >” >” >” >›” ?” ?
+” ?” ?ÌN” ?ÌT” ?ÌU”& ?Ì\”' ?Ì]”+ ?Ìa”, ?Ìb”- ?ÌbÜ ” Ì@” Ì@	” Ì@” Ì@” Ì@” Ì@” Ì@” Ì@” Ì@”# Ì@”$ Ì@ ”* Ì@&”, Ì@(”- Ì@)”/ Ì@+”1 Ì@-œ” ÌA” ÌA” ÌA” ÌA” ÌA!”  ÌA"”! ÌA#”" ÌA$”# ÌA%”$ ÌA&”% ÌA'”& ÌA'œ” ÌB” ÌB” ÌB” ÌBÌB”! ÌBÌI”" ÌBÌJ”# ÌBÌK”$ ÌBÌL”% ÌBÌM”& ÌBÌN”' ÌBÌO”( ÌBÌOš” ÌC” ÌC
+” ÌC” ÌC”# ÌC”' ÌC!”, ÌC&”1 ÌC+”5 ÌC/”7 ÌC1Ü ” ÌD” ÌD” ÌD” ÌD” ÌD” ÌD”0 ÌD(”1 ÌD)”4 ÌD,”5 ÌD-”9 ÌD1”ÌK ÌDÌC”ÌL ÌDÌD”ÌR ÌDÌJ”ÌS ÌDÌK”ÌX ÌDÌP”ÌY ÌDÌQ”ÌZ ÌDÌR”Ì\ ÌDÌT”Ì] ÌDÌU”Ì^ ÌDÌU‘” ÌE‘”	 ÌF™” ÌG” ÌG” ÌG” ÌG” ÌG” ÌG” ÌG” ÌG” ÌG’” ÌH” ÌHœ” ÌJ
+”	 ÌJ”
+ ÌJ” ÌJ” ÌK” ÌK” ÌL” ÌL”  ÌM”$ ÌM”& ÌN”- ÌN'™” ÌP” ÌP
+” ÌP” ÌP”  ÌP”! ÌP”+ ÌP'”- ÌP)”. ÌP)”” ÌR” ÌR
+” ÌR” ÌR,”” ÌS” ÌS” ÌS”. ÌS(’”	 ÌT”
+ ÌT™” ÌV” ÌV
+” ÌV” ÌV” ÌV” ÌV”# ÌV”% ÌV!”& ÌV!”” ÌW” ÌW” ÌW” ÌWš” ÌX” ÌX” ÌX”# ÌX”$ ÌX”' ÌX!”1 ÌX+”6 ÌX0”8 ÌX2”9 ÌX2‘”	 ÌY›” Ì[” Ì[
+” Ì[” Ì[” Ì[” Ì[”! Ì[”" Ì[”& Ì["”' Ì[#”( Ì[#’” Ì]” Ì]”” Ì^” Ì^
+” Ì^%” Ì^%–” Ì`” Ì`
+” Ì`” Ì`”  Ì`”" Ì`–” Ìa” Ìa” Ìa” Ìa”! Ìa”" Ìa”” Ìb” Ìb” Ìb” Ìb›” Ìc
+” Ìc”% Ìc”( Ìc”, Ìc"”- Ìc#”= Ìc3”> Ìc4”ÌB Ìc8”ÌC Ìc9”ÌD Ìc9˜” Ìd
+” Ìd”# Ìd”$ Ìd”* Ìd ”- Ìd#”. Ìd$”0 Ìd&—” Ìe” Ìe”# Ìe”' Ìe”2 Ìe&”4 Ìe(”5 Ìe(‘” Ìf‘” Ìg	š” Ìi” Ìi” Ìi”! Ìi”, Ìi$”- Ìi%”4 Ìi,”5 Ìi-”< Ìi4”> Ìi6˜” Ìj
+” Ìj” Ìj”  Ìj”! Ìj”. Ìj$”/ Ìj%”2 Ìj(”” Ìk
+” Ìk” Ìk”# Ìk˜” Ìl
+”" Ìl”$ Ìl”( Ìl”) Ìl”5 Ìl+”6 Ìl,”< Ìl2“” Ìm	” Ìm
+” Ìm
+‘” Ìn‘” Ìnš” Ìo” Ìo” Ìo”! Ìo”, Ìo$”- Ìo%”4 Ìo,”5 Ìo-”8 Ìo0”: Ìo2™” Ìp
+” Ìp” Ìp”  Ìp”! Ìp”* Ìp ”+ Ìp!”1 Ìp'”2 Ìp(”” Ìq
+” Ìq” Ìq”# ÌqÜ ” Ìr
+” Ìr” Ìr”# Ìr”$ Ìr”% Ìr”& Ìr”* Ìr ”+ Ìr!”4 Ìr*”5 Ìr+”9 Ìr/”: Ìr0”; Ìr1”< Ìr2”= Ìr3”ÌF Ìr<˜” Ìs
+”" Ìs”$ Ìs”( Ìs”) Ìs”5 Ìs+”6 Ìs,”< Ìs2“” Ìt	” Ìt
+” Ìt
+‘” Ìu–” Ìw” Ìw” Ìw” Ìw”! Ìw”" Ìw” Ìy” Ìy
+” Ìy” Ìy”% Ìy”) Ìy#”, Ìy&”0 Ìy*”8 Ìy2”9 Ìy3”ÌE Ìy?”ÌH ÌyÌB”ÌK ÌyÌE”ÌM ÌyÌG˜” Ìz” Ìz” Ìz” Ìz”' Ìz”( Ìz ”. Ìz8”/ Ìz8˜” Ì|” Ì|” Ì|” Ì|” Ì|”$ Ì|”' Ì|”) Ì|!š” Ì}
+” Ì}” Ì}”  Ì}”$ Ì}”% Ì}”, Ì}"”- Ì}#”6 Ì},”8 Ì}.•” Ì~”$ Ì~”% Ì~”. Ì~"”/ Ì~#˜” Ì”# Ì”% Ì”+ Ì”, Ì”3 Ì%”7 Ì)”= Ì/”” Ì€”$ Ì€”& Ì€”* Ì€“” Ì” Ì” Ì‘” Ì‚‘” Ìƒ	”” Ì…” Ì…” Ì…” Ì…‘” Ì†‘” Ì†š” Ì‡” Ì‡” Ì‡”! Ì‡”* Ì‡"”2 Ì‡*”3 Ì‡+”? Ì‡7”ÌA Ì‡9”ÌB Ì‡9š” Ìˆ” Ìˆ” Ìˆ” Ìˆ”  Ìˆ”! Ìˆ”( Ìˆ ”) Ìˆ!”2 Ìˆ*”4 Ìˆ,Ü ” Ì‰
+”  Ì‰”! Ì‰”* Ì‰ ”+ Ì‰!”- Ì‰#”4 Ì‰*”6 Ì‰,”> Ì‰4”Ì@ Ì‰6”ÌH Ì‰>”ÌJ Ì‰Ì@”ÌN Ì‰ÌD”ÌP Ì‰ÌF”ÌQ Ì‰ÌG”ÌR Ì‰ÌG‘” ÌŠ	” Ì‹” Ì‹” Ì‹” Ì‹” Ì‹”' Ì‹”( Ì‹ ”4 Ì‹,”6 Ì‹.”= Ì‹5”? Ì‹7”ÌG Ì‹?”ÌI Ì‹ÌA”ÌJ Ì‹ÌA‘” ÌŒ‘”	 Ì”” Ì” Ì” Ì” Ì–” Ì” Ì” Ì” Ì”+ Ì%”, Ì%š” Ì” Ì
+” Ì” Ì” Ì” Ì”$ Ì”% Ì”. Ì(”0 Ì*Ü ” Ì” Ì” Ì”& Ì”' Ì”) Ì!”0 Ì(”2 Ì*”: Ì2”< Ì4”ÌD Ì<”ÌF Ì>”ÌJ ÌÌB”ÌL ÌÌD”ÌM ÌÌE”ÌN ÌÌE‘” Ì‘š” Ì’” Ì’” Ì’” Ì’” Ì’”' Ì’!”) Ì’#”. Ì’(”/ Ì’)”0 Ì’)” Ì“” Ì“” Ì“” Ì“” Ì“” Ì“” Ì“” Ì“”& Ì“ ”( Ì“"”0 Ì“*”2 Ì“,”3 Ì“,‘”	 Ì”’” Ì•” Ì•”” Ì—
+” Ì—” Ì—” Ì—"”” Ì˜” Ì˜” Ì˜” Ì˜œ” Ì™” Ì™” Ì™” Ì™” Ì™”  Ì™”$ Ì™”% Ì™”2 Ì™,”3 Ì™-”7 Ì™1”8 Ì™1œ” Ìš” Ìš” Ìš” Ìš” Ìš” Ìš”# Ìš”$ Ìš”1 Ìš+”2 Ìš,”5 Ìš/”6 Ìš/œ” Ì›” Ì›” Ì›” Ì›” Ì›”" Ì›”& Ì› ”' Ì›!”4 Ì›.”5 Ì›/”; Ì›5”< Ì›5›” Ìœ” Ìœ” Ìœ” Ìœ” Ìœ”  Ìœ”! Ìœ”. Ìœ(”/ Ìœ)”2 Ìœ,”3 Ìœ,‘”	 Ì’” Ì” Ìš” Ì ”	 Ì ”
+ Ì ” Ì ” Ì ” Ì ” Ì ” Ì 7” Ì 9”# Ì Ì\Ÿ” Ì¡” Ì¡” Ì¡” Ì¡” Ì¡” Ì¡”! Ì¡ ”# Ì¡"”' Ì¡&”) Ì¡(”/ Ì¡.”1 Ì¡0”8 Ì¡7”9 Ì¡8”: Ì¡8’” Ì¢” Ì¢š” Ì¤”	 Ì¤”
+ Ì¤” Ì¤” Ì¤” Ì¤” Ì¤” Ì¤6” Ì¤8”" Ì¤Ì[Ÿ” Ì¥” Ì¥” Ì¥” Ì¥” Ì¥” Ì¥”" Ì¥!”$ Ì¥#”( Ì¥'”* Ì¥)”. Ì¥-”0 Ì¥/”7 Ì¥6”8 Ì¥7”9 Ì¥7’” Ì¦” Ì¦š” Ì¨”	 Ì¨”
+ Ì¨” Ì¨” Ì¨” Ì¨” Ì¨” Ì¨5” Ì¨7”! Ì¨ÌZŸ” Ì©” Ì©” Ì©” Ì©” Ì©” Ì©”! Ì© ”# Ì©"”' Ì©&”) Ì©(”- Ì©,”/ Ì©.”6 Ì©5”7 Ì©6”8 Ì©6’” Ìª” Ìª˜” Ì¬”	 Ì¬”
+ Ì¬” Ì¬” Ì¬” Ì¬” Ì¬ ” Ì¬ÌCŸ” Ì­” Ì­” Ì­” Ì­” Ì­” Ì­”$ Ì­#”& Ì­%”* Ì­)”, Ì­+”5 Ì­4”7 Ì­6”> Ì­=”? Ì­>”Ì@ Ì­>’” Ì®” Ì®š” Ì°”	 Ì°”
+ Ì°” Ì°” Ì°” Ì°"” Ì°$”" Ì°3”$ Ì°5”+ Ì°ÌD™” Ì±” Ì±
+” Ì±” Ì±”  Ì±”! Ì±”+ Ì±'”- Ì±)”. Ì±)›” Ì²” Ì²
+” Ì²” Ì²” Ì²” Ì²”! Ì²”" Ì²”& Ì²"”' Ì²#”( Ì²#™” Ì³” Ì³
+” Ì³” Ì³” Ì³” Ì³”# Ì³”% Ì³!”& Ì³!’” Ìµ” Ìµ’” Ì¶” Ì¶Ü ” Ì·” Ì·” Ì·” Ì·” Ì·”  Ì·”( Ì·"”) Ì·#”0 Ì·*”2 Ì·,”8 Ì·2”9 Ì·3”ÌA Ì·;”ÌB Ì·<”ÌK Ì·ÌE”ÌL Ì·ÌF”ÌM Ì·ÌF” Ì¸” Ì¸” Ì¸” Ì¸” Ì¸”  Ì¸”( Ì¸"”) Ì¸#”- Ì¸'”. Ì¸(”0 Ì¸*”1 Ì¸+”2 Ì¸+œ” Ì¹” Ì¹” Ì¹” Ì¹” Ì¹”* Ì¹$”+ Ì¹%”/ Ì¹)”0 Ì¹*”4 Ì¹.”5 Ì¹/”6 Ì¹/œ” Ìº” Ìº” Ìº” Ìº” Ìº”  Ìº”! Ìº”# Ìº”% Ìº”+ Ìº%”, Ìº&”- Ìº&˜” Ì»” Ì»” Ì»” Ì»” Ì»”! Ì»”" Ì»”# Ì»’” Ì½”$ Ì½›” Ì¾” Ì¾” Ì¾” Ì¾”5 Ì¾/”8 Ì¾2”< Ì¾6”= Ì¾7”Ì@ Ì¾:”ÌB Ì¾<”ÌC Ì¾<˜” Ì¿” Ì¿” Ì¿”  Ì¿”ÌA Ì¿;”ÌI Ì¿ÌC”ÌK Ì¿ÌE”ÌL Ì¿ÌE’” ÌÁ” ÌÁš” ÌÂ” ÌÂ” ÌÂ” ÌÂ”  ÌÂ”$ ÌÂ”% ÌÂ”0 ÌÂ*”2 ÌÂ,”3 ÌÂ,š” ÌÃ” ÌÃ” ÌÃ” ÌÃ”  ÌÃ”$ ÌÃ”% ÌÃ”0 ÌÃ*”2 ÌÃ,”3 ÌÃ,–” ÌÅ” ÌÅ
+” ÌÅ” ÌÅ” ÌÅ” ÌÅ—” ÌÆ” ÌÆ
+” ÌÆ” ÌÆ”! ÌÆ”' ÌÆ!”( ÌÆ!—” ÌÇ” ÌÇ
+” ÌÇ”= ÌÇ7”ÌD ÌÇ>”Ìb ÌÇÌ\”Ìc ÌÇÌ\•” ÌÈ” ÌÈ
+” ÌÈ”6 ÌÈ0”7 ÌÈ0›” ÌÊ” ÌÊ” ÌÊ”  ÌÊ”' ÌÊ!”( ÌÊ"”. ÌÊ(”/ ÌÊ)”3 ÌÊ-”4 ÌÊ.”5 ÌÊ.” ÌË” ÌË” ÌË”  ÌË”' ÌË!”( ÌË"”. ÌË(”/ ÌË)”8 ÌË2”Ì@ ÌË:”ÌH ÌËÌB”ÌI ÌËÌC”ÌJ ÌËÌC’” ÌÍ” ÌÍÜ ” ÌÎ” ÌÎ” ÌÎ”  ÌÎ”+ ÌÎ%”, ÌÎ&”6 ÌÎ0”9 ÌÎ3”? ÌÎ9”Ì@ ÌÎ:”ÌJ ÌÎÌD”ÌM ÌÎÌG”ÌX ÌÎÌR”ÌY ÌÎÌS”Ìc ÌÎÌ]”Ìd ÌÎÌ]š” ÌÏ” ÌÏ”  ÌÏ”# ÌÏ”' ÌÏ!”2 ÌÏ,”3 ÌÏ-”> ÌÏ8”? ÌÏ9”Ì@ ÌÏ9š” ÌĞ” ÌĞ” ÌĞ”! ÌĞ”% ÌĞ”/ ÌĞ)”0 ÌĞ*”> ÌĞ8”? ÌĞ9”Ì@ ÌĞ9Ü ” ÌÒ” ÌÒ” ÌÒ” ÌÒ” ÌÒ”! ÌÒ”+ ÌÒ%”, ÌÒ&”7 ÌÒ1”8 ÌÒ2”> ÌÒ8”? ÌÒ9”ÌA ÌÒ;”ÌB ÌÒ<”ÌC ÌÒ=”ÌD ÌÒ=Ü ” ÌÓ” ÌÓ” ÌÓ” ÌÓ” ÌÓ”! ÌÓ”+ ÌÓ%”, ÌÓ&”2 ÌÓ,”3 ÌÓ-”5 ÌÓ/”Ì@ ÌÓ:”ÌA ÌÓ;”ÌK ÌÓÌE”ÌL ÌÓÌF”ÌM ÌÓÌFÜ ” ÌÔ” ÌÔ” ÌÔ” ÌÔ” ÌÔ”! ÌÔ”+ ÌÔ%”, ÌÔ&”7 ÌÔ1”8 ÌÔ2”> ÌÔ8”? ÌÔ9”ÌA ÌÔ;”ÌL ÌÔÌF”ÌM ÌÔÌG”ÌW ÌÔÌQ”ÌZ ÌÔÌT”Ì` ÌÔÌZ”Ìa ÌÔÌ[”Ìk ÌÔÌe”Ìl ÌÔÌf”Ìm ÌÔÌf”” ÌÖ” ÌÖ” ÌÖ” ÌÖ.”” Ì×” Ì×”  Ì×”+ Ì×#’” ÌØ” ÌØ”” ÌÙ” ÌÙ
+” ÌÙ” ÌÙš” ÌÚ” ÌÚ” ÌÚ”' ÌÚ”( ÌÚ ”+ ÌÚ#”5 ÌÚ-”: ÌÚ2”< ÌÚ4”= ÌÚ4‘” ÌÛ›” Ìİ” Ìİ” Ìİ” Ìİ”# Ìİ”. Ìİ(”/ Ìİ)”6 Ìİ0”7 Ìİ1”: Ìİ4”< Ìİ6˜” ÌŞ” ÌŞ” ÌŞ” ÌŞ” ÌŞ”* ÌŞ"”+ ÌŞ#”/ ÌŞ'”” Ìß” Ìß” Ìß” Ìß”” Ìà” Ìà” Ìà”) Ìà!˜” Ìá” Ìá”  Ìá”$ Ìá”% Ìá”1 Ìá)”2 Ìá*”8 Ìá0“” Ìâ” Ìâ” Ìâ–” Ìä” Ìä” Ìä” Ìä”! Ìä”" Ìä” Ìæ” Ìæ
+” Ìæ” Ìæ”% Ìæ”) Ìæ#”, Ìæ&”0 Ìæ*”8 Ìæ2”9 Ìæ3”ÌE Ìæ?”ÌH ÌæÌB”ÌK ÌæÌE”ÌM ÌæÌG˜” Ìç” Ìç” Ìç” Ìç”' Ìç”( Ìç ”. Ìç8”/ Ìç8˜” Ìè” Ìè” Ìè” Ìè” Ìè”$ Ìè”' Ìè”) Ìè!•” Ìé
+”  Ìé”! Ìé”* Ìé ”+ Ìé!˜” Ìê” Ìê”! Ìê”' Ìê”( Ìê”/ Ìê#”3 Ìê'”9 Ìê-”” Ìë”  Ìë”" Ìë”& Ìë“” Ìì” Ìì” Ìì‘” Ìí	”” Ìî” Ìî” Ìî” Ìî‘” Ìï‘” Ìïš” Ìğ” Ìğ” Ìğ”! Ìğ”* Ìğ"”2 Ìğ*”3 Ìğ+”? Ìğ7”ÌA Ìğ9”ÌB Ìğ9Ü ” Ìñ” Ìñ” Ìñ”& Ìñ”' Ìñ”) Ìñ!”0 Ìñ(”2 Ìñ*”: Ìñ2”< Ìñ4”ÌD Ìñ<”ÌF Ìñ>”ÌJ ÌñÌB”ÌL ÌñÌD”ÌM ÌñÌE”ÌN ÌñÌE” Ìò” Ìò” Ìò” Ìò” Ìò”' Ìò”( Ìò ”4 Ìò,”6 Ìò.”= Ìò5”? Ìò7”ÌG Ìò?”ÌI ÌòÌA”ÌJ ÌòÌA‘” Ìó‘”	 Ìô”” Ìô” Ìô” Ìô” Ìô–” Ìõ” Ìõ” Ìõ” Ìõ”) Ìõ#”* Ìõ#Ü ” Ìö” Ìö” Ìö”" Ìö”# Ìö”% Ìö”, Ìö&”. Ìö(”6 Ìö0”8 Ìö2”Ì@ Ìö:”ÌB Ìö<”ÌF ÌöÌ@”ÌH ÌöÌB”ÌI ÌöÌC”ÌJ ÌöÌCš” Ì÷” Ì÷” Ì÷” Ì÷” Ì÷”) Ì÷#”+ Ì÷%”0 Ì÷*”1 Ì÷+”2 Ì÷+” Ìø” Ìø” Ìø” Ìø” Ìø” Ìø” Ìø” Ìø”& Ìø ”( Ìø"”0 Ìø*”2 Ìø,”3 Ìø,‘”	 Ìù’” Ìú” Ìú‘” Ìûš”  Ìı ” Ìı” Ìı” Ìı” Ìı” Ìı” Ìı”( Ìı(”* Ìı*”+ Ìı*ÔrI–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ Ì‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ÔrJ’§missing¦pluginÃ¦genAbcÂÔ  ÔrK”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache‘ÔrL–¤type¥start£end«declarationªspecifiers¦source¶ExportNamedDeclarationÍÍ6ÔrM•¤type¥start£end¬declarations¤kind³VariableDeclarationÍÍ6‘ÔrN•¤type¥start£end¢id¤init²VariableDeclaratorÍÍ5ÔrO”¤type¥start£end¤nameªIdentifierÍÍ"ªhttpClientÔrP•¤type¥start£end¦callee©arguments­NewExpressionÍ%Í5OªIdentifierÍ)Í3ªHttpClient¥constÀ”ÔrQ•¤type¥start£endªspecifiers¦source±ImportDeclaration "‘ÔrR”¤type¥start£end¥local¶ImportDefaultSpecifierOªIdentifier¤httpÔrS•¤type¥start£end¥value£raw§Literal!®@ohos.net.http°'@ohos.net.http'Q±ImportDeclaration$ÌR‘R¶ImportDefaultSpecifier+7OªIdentifier+7¬promptActionS§Literal=ÌQ²@ohos.promptAction´"@ohos.promptAction"Q±ImportDeclarationÌTÌw‘R¶ImportDefaultSpecifierÌ[ÌaOªIdentifierÌ[Ìa¦fileIoS§LiteralÌgÌv­@ohos.file.fs¯'@ohos.file.fs'Q±ImportDeclarationÌyÌ—‘R¶ImportDefaultSpecifierÌ€Ì„OªIdentifierÌ€Ì„¤utilS§LiteralÌŠÌ–ª@ohos.util¬'@ohos.util'

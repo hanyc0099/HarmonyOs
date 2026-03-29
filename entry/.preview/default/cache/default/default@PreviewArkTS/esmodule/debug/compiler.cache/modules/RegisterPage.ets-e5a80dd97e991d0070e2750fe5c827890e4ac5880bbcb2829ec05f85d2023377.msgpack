@@ -1,0 +1,534 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ6úif (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import router from "@ohos.router";
+import promptAction from "@ohos.promptAction";
+import { userApi } from '../api/index';
+class RegisterPage extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__phone = new ObservedPropertySimplePU('', this, "phone");
+        this.__password = new ObservedPropertySimplePU('', this, "password");
+        this.__confirmPwd = new ObservedPropertySimplePU('', this, "confirmPwd");
+        this.__verifyCode = new ObservedPropertySimplePU('', this, "verifyCode");
+        this.__nickname = new ObservedPropertySimplePU('', this, "nickname");
+        this.__countdown = new ObservedPropertySimplePU(0, this, "countdown");
+        this.__isLoading = new ObservedPropertySimplePU(false, this, "isLoading");
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.phone !== undefined) {
+            this.phone = params.phone;
+        }
+        if (params.password !== undefined) {
+            this.password = params.password;
+        }
+        if (params.confirmPwd !== undefined) {
+            this.confirmPwd = params.confirmPwd;
+        }
+        if (params.verifyCode !== undefined) {
+            this.verifyCode = params.verifyCode;
+        }
+        if (params.nickname !== undefined) {
+            this.nickname = params.nickname;
+        }
+        if (params.countdown !== undefined) {
+            this.countdown = params.countdown;
+        }
+        if (params.isLoading !== undefined) {
+            this.isLoading = params.isLoading;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__phone.purgeDependencyOnElmtId(rmElmtId);
+        this.__password.purgeDependencyOnElmtId(rmElmtId);
+        this.__confirmPwd.purgeDependencyOnElmtId(rmElmtId);
+        this.__verifyCode.purgeDependencyOnElmtId(rmElmtId);
+        this.__nickname.purgeDependencyOnElmtId(rmElmtId);
+        this.__countdown.purgeDependencyOnElmtId(rmElmtId);
+        this.__isLoading.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__phone.aboutToBeDeleted();
+        this.__password.aboutToBeDeleted();
+        this.__confirmPwd.aboutToBeDeleted();
+        this.__verifyCode.aboutToBeDeleted();
+        this.__nickname.aboutToBeDeleted();
+        this.__countdown.aboutToBeDeleted();
+        this.__isLoading.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get phone() {
+        return this.__phone.get();
+    }
+    set phone(newValue) {
+        this.__phone.set(newValue);
+    }
+    get password() {
+        return this.__password.get();
+    }
+    set password(newValue) {
+        this.__password.set(newValue);
+    }
+    get confirmPwd() {
+        return this.__confirmPwd.get();
+    }
+    set confirmPwd(newValue) {
+        this.__confirmPwd.set(newValue);
+    }
+    get verifyCode() {
+        return this.__verifyCode.get();
+    }
+    set verifyCode(newValue) {
+        this.__verifyCode.set(newValue);
+    }
+    get nickname() {
+        return this.__nickname.get();
+    }
+    set nickname(newValue) {
+        this.__nickname.set(newValue);
+    }
+    get countdown() {
+        return this.__countdown.get();
+    }
+    set countdown(newValue) {
+        this.__countdown.set(newValue);
+    }
+    get isLoading() {
+        return this.__isLoading.get();
+    }
+    set isLoading(newValue) {
+        this.__isLoading.set(newValue);
+    }
+    startCountdown() {
+        this.countdown = 60;
+        const timer = setInterval(() => {
+            this.countdown--;
+            if (this.countdown <= 0)
+                clearInterval(timer);
+        }, 1000);
+    }
+    async sendVerifyCode() {
+        if (!this.phone.trim()) {
+            promptAction.showToast({ message: 'è¯·è¾“å…¥æ‰‹æœºå·', duration: 2000 });
+            return;
+        }
+        try {
+            const res = await userApi.sendCode(this.phone, 'register');
+            if (res.code === 200) {
+                this.startCountdown();
+                promptAction.showToast({ message: 'éªŒè¯ç å·²å‘é€', duration: 2000 });
+            }
+            else {
+                promptAction.showToast({ message: res.message || 'å‘é€å¤±è´¥', duration: 2000 });
+            }
+        }
+        catch (error) {
+            promptAction.showToast({ message: 'ç½‘ç»œé”™è¯¯', duration: 2000 });
+        }
+    }
+    async handleRegister() {
+        // è¡¨å•éªŒè¯
+        if (!this.nickname) {
+            promptAction.showToast({ message: 'è¯·è¾“å…¥æ˜µç§°', duration: 2000 });
+            return;
+        }
+        if (!this.phone) {
+            promptAction.showToast({ message: 'è¯·è¾“å…¥æ‰‹æœºå·', duration: 2000 });
+            return;
+        }
+        if (!this.password || this.password.length < 6) {
+            promptAction.showToast({ message: 'å¯†ç è‡³å°‘6ä½', duration: 2000 });
+            return;
+        }
+        if (this.password !== this.confirmPwd) {
+            promptAction.showToast({ message: 'ä¸¤æ¬¡å¯†ç è¾“å…¥ä¸ä¸€è‡´', duration: 2000 });
+            return;
+        }
+        this.isLoading = true;
+        try {
+            const res = await userApi.register(this.phone, this.password, this.nickname);
+            if (res.code === 200 && res.data) {
+                // ä¿å­˜ç”¨æˆ·ä¿¡æ¯
+                AppStorage.setOrCreate('user', res.data.user);
+                promptAction.showToast({ message: 'æ³¨å†ŒæˆåŠŸ', duration: 2000 });
+                router.replaceUrl({ url: 'pages/MainPage' });
+            }
+            else {
+                promptAction.showToast({ message: res.message || 'æ³¨å†Œå¤±è´¥', duration: 2000 });
+            }
+        }
+        catch (error) {
+            console.error('Register error:', error);
+            promptAction.showToast({ message: 'ç½‘ç»œé”™è¯¯ï¼Œè¯·ç¨åé‡è¯•', duration: 2000 });
+        }
+        finally {
+            this.isLoading = false;
+        }
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/RegisterPage.ets(87:5)", "entry");
+            Column.width('100%');
+            Column.height('100%');
+            Column.backgroundColor('#FFFFFF');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.debugLine("entry/src/main/ets/pages/RegisterPage.ets(88:7)", "entry");
+            Row.width('100%');
+            Row.backgroundColor('#FFFFFF');
+            Row.border({ width: { bottom: 1 }, color: '#F0F3F8' });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('â†');
+            Text.debugLine("entry/src/main/ets/pages/RegisterPage.ets(89:9)", "entry");
+            Text.fontSize(20);
+            Text.fontColor('#1A1A2E');
+            Text.padding(16);
+            Text.onClick(() => { router.back(); });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('æ³¨å†Œè´¦å·');
+            Text.debugLine("entry/src/main/ets/pages/RegisterPage.ets(93:9)", "entry");
+            Text.fontSize(17);
+            Text.fontWeight(FontWeight.Bold);
+            Text.fontColor('#1A1A2E');
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+            Blank.debugLine("entry/src/main/ets/pages/RegisterPage.ets(95:9)", "entry");
+        }, Blank);
+        Blank.pop();
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Scroll.create();
+            Scroll.debugLine("entry/src/main/ets/pages/RegisterPage.ets(100:7)", "entry");
+            Scroll.layoutWeight(1);
+            Scroll.scrollBar(BarState.Off);
+        }, Scroll);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/RegisterPage.ets(101:9)", "entry");
+            Column.padding(24);
+        }, Column);
+        this.InputItem.bind(this)('æ˜µç§°', 'è¯·è¾“å…¥æ˜µç§°', this.nickname, false, (v) => { this.nickname = v; });
+        this.InputItem.bind(this)('æ‰‹æœºå·', 'è¯·è¾“å…¥æ‰‹æœºå·', this.phone, false, (v) => { this.phone = v; });
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/RegisterPage.ets(105:11)", "entry");
+            Column.margin({ bottom: 14 });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('éªŒè¯ç ');
+            Text.debugLine("entry/src/main/ets/pages/RegisterPage.ets(106:13)", "entry");
+            Text.fontSize(13);
+            Text.fontColor('#6B7A99');
+            Text.alignSelf(ItemAlign.Start);
+            Text.margin({ bottom: 8 });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.debugLine("entry/src/main/ets/pages/RegisterPage.ets(108:13)", "entry");
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TextInput.create({ placeholder: 'è¯·è¾“å…¥éªŒè¯ç ', text: this.verifyCode });
+            TextInput.debugLine("entry/src/main/ets/pages/RegisterPage.ets(109:15)", "entry");
+            TextInput.layoutWeight(1);
+            TextInput.height(48);
+            TextInput.fontSize(15);
+            TextInput.fontColor('#1A1A2E');
+            TextInput.placeholderColor('#A0ABBE');
+            TextInput.backgroundColor('#F4F6FA');
+            TextInput.borderRadius(10);
+            TextInput.onChange((v) => { this.verifyCode = v; });
+        }, TextInput);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(this.countdown > 0 ? `${this.countdown}s` : 'è·å–éªŒè¯ç ');
+            Text.debugLine("entry/src/main/ets/pages/RegisterPage.ets(114:15)", "entry");
+            Text.fontSize(13);
+            Text.fontColor(this.countdown > 0 ? '#A0ABBE' : '#1E6FFF');
+            Text.margin({ left: 12 });
+            Text.onClick(() => { if (this.countdown === 0)
+                this.sendVerifyCode(); });
+        }, Text);
+        Text.pop();
+        Row.pop();
+        Column.pop();
+        this.InputItem.bind(this)('å¯†ç ', 'è¯·è®¾ç½®å¯†ç ï¼ˆ6ä½ä»¥ä¸Šï¼‰', this.password, true, (v) => { this.password = v; });
+        this.InputItem.bind(this)('ç¡®è®¤å¯†ç ', 'è¯·å†æ¬¡è¾“å…¥å¯†ç ', this.confirmPwd, true, (v) => { this.confirmPwd = v; });
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Button.createWithLabel(this.isLoading ? 'æ³¨å†Œä¸­...' : 'æ³¨ å†Œ');
+            Button.debugLine("entry/src/main/ets/pages/RegisterPage.ets(126:11)", "entry");
+            Button.width('100%');
+            Button.height(48);
+            Button.fontSize(16);
+            Button.fontWeight(FontWeight.Medium);
+            Button.fontColor('#FFFFFF');
+            Button.backgroundColor(this.isLoading ? '#7AAEFF' : '#1E6FFF');
+            Button.borderRadius(10);
+            Button.margin({ top: 12 });
+            Button.enabled(!this.isLoading);
+            Button.onClick(() => this.handleRegister());
+        }, Button);
+        Button.pop();
+        Column.pop();
+        Scroll.pop();
+        Column.pop();
+    }
+    InputItem(label, placeholder, value, isPwd, onChange, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/RegisterPage.ets(144:5)", "entry");
+            Column.margin({ bottom: 14 });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(label);
+            Text.debugLine("entry/src/main/ets/pages/RegisterPage.ets(145:7)", "entry");
+            Text.fontSize(13);
+            Text.fontColor('#6B7A99');
+            Text.alignSelf(ItemAlign.Start);
+            Text.margin({ bottom: 8 });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TextInput.create({ placeholder: placeholder, text: value });
+            TextInput.debugLine("entry/src/main/ets/pages/RegisterPage.ets(147:7)", "entry");
+            TextInput.width('100%');
+            TextInput.height(48);
+            TextInput.fontSize(15);
+            TextInput.fontColor('#1A1A2E');
+            TextInput.placeholderColor('#A0ABBE');
+            TextInput.backgroundColor('#F4F6FA');
+            TextInput.borderRadius(10);
+            TextInput.type(isPwd ? InputType.Password : InputType.Normal);
+            TextInput.onChange(onChange);
+        }, TextInput);
+        Column.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+    static getEntryName() {
+        return "RegisterPage";
+    }
+}
+registerNamedRoute(() => new RegisterPage(undefined, {}), "", { bundleName: "com.example.harmonyreader", moduleName: "entry", pagePath: "pages/RegisterPage", pageFullPath: "entry/src/main/ets/pages/RegisterPage", integratedHsp: "false", moduleType: "followWithHap" });
+//# sourceMappingURL=RegisterPage.js.mapÂ“Ùf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsÙl hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.promptAction.d.tsÙ5D:\project\HarmonyOs\entry\src\main\ets\api\index.etsÙ>D:\project\HarmonyOs\entry\src\main\ets\pages\RegisterPage.etsÔrB›ªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂºD:\project\HarmonyOs\entry´D:\project\HarmonyOs¥entry¥1.0.0Ô  ºD:\project\HarmonyOs\entryÔrCÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚ import { router } from '@kit.ArkUI'
+import { promptAction } from '@kit.ArkUI'
+import { userApi } from '../api/index'
+
+@Entry
+@Component
+struct RegisterPage {
+  @State phone: string = ''
+  @State password: string = ''
+  @State confirmPwd: string = ''
+  @State verifyCode: string = ''
+  @State nickname: string = ''
+  @State countdown: number = 0
+  @State isLoading: boolean = false
+
+  startCountdown() {
+    this.countdown = 60
+    const timer = setInterval(() => {
+      this.countdown--
+      if (this.countdown <= 0) clearInterval(timer)
+    }, 1000)
+  }
+
+  async sendVerifyCode() {
+    if (!this.phone.trim()) {
+      promptAction.showToast({ message: 'è¯·è¾“å…¥æ‰‹æœºå·', duration: 2000 })
+      return
+    }
+
+    try {
+      const res = await userApi.sendCode(this.phone, 'register')
+      if (res.code === 200) {
+        this.startCountdown()
+        promptAction.showToast({ message: 'éªŒè¯ç å·²å‘é€', duration: 2000 })
+      } else {
+        promptAction.showToast({ message: res.message || 'å‘é€å¤±è´¥', duration: 2000 })
+      }
+    } catch (error) {
+      promptAction.showToast({ message: 'ç½‘ç»œé”™è¯¯', duration: 2000 })
+    }
+  }
+
+  async handleRegister() {
+    // è¡¨å•éªŒè¯
+    if (!this.nickname) {
+      promptAction.showToast({ message: 'è¯·è¾“å…¥æ˜µç§°', duration: 2000 })
+      return
+    }
+
+    if (!this.phone) {
+      promptAction.showToast({ message: 'è¯·è¾“å…¥æ‰‹æœºå·', duration: 2000 })
+      return
+    }
+
+    if (!this.password || this.password.length < 6) {
+      promptAction.showToast({ message: 'å¯†ç è‡³å°‘6ä½', duration: 2000 })
+      return
+    }
+
+    if (this.password !== this.confirmPwd) {
+      promptAction.showToast({ message: 'ä¸¤æ¬¡å¯†ç è¾“å…¥ä¸ä¸€è‡´', duration: 2000 })
+      return
+    }
+
+    this.isLoading = true
+
+    try {
+      const res = await userApi.register(this.phone, this.password, this.nickname)
+
+      if (res.code === 200 && res.data) {
+        // ä¿å­˜ç”¨æˆ·ä¿¡æ¯
+        AppStorage.setOrCreate('user', res.data.user)
+        promptAction.showToast({ message: 'æ³¨å†ŒæˆåŠŸ', duration: 2000 })
+        router.replaceUrl({ url: 'pages/MainPage' })
+      } else {
+        promptAction.showToast({ message: res.message || 'æ³¨å†Œå¤±è´¥', duration: 2000 })
+      }
+    } catch (error) {
+      console.error('Register error:', error)
+      promptAction.showToast({ message: 'ç½‘ç»œé”™è¯¯ï¼Œè¯·ç¨åé‡è¯•', duration: 2000 })
+    } finally {
+      this.isLoading = false
+    }
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Text('â†')
+          .fontSize(20).fontColor('#1A1A2E')
+          .padding(16)
+          .onClick(() => { router.back() })
+        Text('æ³¨å†Œè´¦å·')
+          .fontSize(17).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
+        Blank()
+      }
+      .width('100%').backgroundColor('#FFFFFF')
+      .border({ width: { bottom: 1 }, color: '#F0F3F8' })
+
+      Scroll() {
+        Column() {
+          this.InputItem('æ˜µç§°', 'è¯·è¾“å…¥æ˜µç§°', this.nickname, false, (v: string) => { this.nickname = v })
+          this.InputItem('æ‰‹æœºå·', 'è¯·è¾“å…¥æ‰‹æœºå·', this.phone, false, (v: string) => { this.phone = v })
+
+          Column() {
+            Text('éªŒè¯ç ')
+              .fontSize(13).fontColor('#6B7A99').alignSelf(ItemAlign.Start).margin({ bottom: 8 })
+            Row() {
+              TextInput({ placeholder: 'è¯·è¾“å…¥éªŒè¯ç ', text: this.verifyCode })
+                .layoutWeight(1).height(48).fontSize(15)
+                .fontColor('#1A1A2E').placeholderColor('#A0ABBE')
+                .backgroundColor('#F4F6FA').borderRadius(10)
+                .onChange((v: string) => { this.verifyCode = v })
+              Text(this.countdown > 0 ? `${this.countdown}s` : 'è·å–éªŒè¯ç ')
+                .fontSize(13)
+                .fontColor(this.countdown > 0 ? '#A0ABBE' : '#1E6FFF')
+                .margin({ left: 12 })
+                .onClick(() => { if (this.countdown === 0) this.sendVerifyCode() })
+            }
+          }
+          .margin({ bottom: 14 })
+
+          this.InputItem('å¯†ç ', 'è¯·è®¾ç½®å¯†ç ï¼ˆ6ä½ä»¥ä¸Šï¼‰', this.password, true, (v: string) => { this.password = v })
+          this.InputItem('ç¡®è®¤å¯†ç ', 'è¯·å†æ¬¡è¾“å…¥å¯†ç ', this.confirmPwd, true, (v: string) => { this.confirmPwd = v })
+
+          Button(this.isLoading ? 'æ³¨å†Œä¸­...' : 'æ³¨ å†Œ')
+            .width('100%').height(48).fontSize(16)
+            .fontWeight(FontWeight.Medium).fontColor('#FFFFFF')
+            .backgroundColor(this.isLoading ? '#7AAEFF' : '#1E6FFF')
+            .borderRadius(10)
+            .margin({ top: 12 })
+            .enabled(!this.isLoading)
+            .onClick(() => this.handleRegister())
+        }
+        .padding(24)
+      }
+      .layoutWeight(1).scrollBar(BarState.Off)
+    }
+    .width('100%').height('100%').backgroundColor('#FFFFFF')
+  }
+
+  @Builder
+  InputItem(label: string, placeholder: string, value: string, isPwd: boolean, onChange: (v: string) => void) {
+    Column() {
+      Text(label)
+        .fontSize(13).fontColor('#6B7A99').alignSelf(ItemAlign.Start).margin({ bottom: 8 })
+      TextInput({ placeholder: placeholder, text: value })
+        .width('100%').height(48).fontSize(15)
+        .fontColor('#1A1A2E').placeholderColor('#A0ABBE')
+        .backgroundColor('#F4F6FA').borderRadius(10)
+        .type(isPwd ? InputType.Password : InputType.Normal)
+        .onChange(onChange)
+    }
+    .margin({ bottom: 14 })
+  }
+}
+ÀÔrD“¬@ohos.router²@ohos.promptAction¬../api/indexÔrE—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÃÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsÔrF‘¯hostModulesInfoÜ&ÔrG’²hostDependencyName®hostModuleName¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryG¬@ohos.router¥entryÃªoh-resolveÂEAÃÙl hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.promptAction.d.tsFÜG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryG²@ohos.promptAction¥entryÃªoh-resolveÂEAÂÙ5D:\project\HarmonyOs\entry\src\main\ets\api\index.etsAÃªoh-resolveÂ“ÔrH–§version¤fileªsourceRoot§sources¥names¨mappings¯RegisterPage.js ‘°RegisterPage.etsÜ?–”    ”  	”  ”  ”!  #”"  #–”   ” 	” ” ”- )”. )˜”   ” ”	 	” ” ” ”& &”' &’” ” ‘”  ’”4 ”6 ’”7 ”9 ’”9 	”; 	 ’”9 
+”; 
+ ’”7 ”9 ’”8 ”9 ’”8 ”= #‘” &’” 	” ’” 	” ’” 	” ’” 	” ’” 		” 	’” 		” 	’” 
+	” 
+’” 
+	” 
+’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” ” —” ” ” 	” ” ” ” ˜” ” 
+” ” ”! ”" ”% !”' #–” ” 
+” ” ” ” —” ” 
+” ” ” ”" ”# –” ” ,” -”# 2”$ 3”% 3–” ”	 ” ” ” ” ’” ” ”” ”	 ”
+ ” š” ” ” 	” ” ” ” ” ” ”  Ü ” ” ” ”" ”# ”% ”, &”. (”6 0”8 2”Ì@ :”ÌB <”ÌF Ì@”ÌH ÌB”ÌI ÌC”ÌJ ÌC’” ” ‘”	 ’” ” Ü ” ” ” ” ” ”% ”&  ”. (”/ )”3 -”4 .”9 3”; 5”ÌE ?”ÌF Ì@”ÌG Ì@˜” ” 
+” ” ” ” ”  ”" –”  ”  ”  ”#  ”%  ”&  Ü ” !” !” !”& !”' !”) !!”0 !(”2 !*”: !2”< !4”ÌD !<”ÌF !>”ÌJ !ÌB”ÌL !ÌD”ÌM !ÌE”ÌN !ÌE‘” "‘” "Ü ” #” #” #”& #”' #”) #!”0 #(”2 #*”5 #-”6 #.”= #5”ÌA #9”ÌG #?”ÌI #ÌA”ÌQ #ÌI”ÌS #ÌK”ÌW #ÌO”ÌY #ÌQ”ÌZ #ÌR”Ì[ #ÌR‘” $‘”	 %”” %” %” %” %Ü ” &” &” &”" &”# &”% &”, &&”. &(”4 &.”6 &0”> &8”Ì@ &:”ÌD &>”ÌF &Ì@”ÌG &ÌA”ÌH &ÌA‘”	 '’” (” (”” *”	 *”
+ *” *’” +” +—” ,” ,” ,	” ,” ,” ,” ,Ü ” -” -” -”" -”# -”% -”, -&”. -(”5 -/”7 -1”? -9”ÌA -;”ÌE -?”ÌG -ÌA”ÌH -ÌB”ÌI -ÌB’” .” .‘”	 /—” 1” 1” 1	” 1” 1” 1” 1Ü ” 2” 2” 2”" 2”# 2”% 2”, 2&”. 2(”6 20”8 22”Ì@ 2:”ÌB 2<”ÌF 2Ì@”ÌH 2ÌB”ÌI 2ÌC”ÌJ 2ÌC’” 3” 3‘”	 4Ÿ” 6” 6” 6	” 6” 6” 6” 6”" 6”# 6”+ 6'”, 6(”2 6.”5 61”6 62”8 64Ü ” 7” 7” 7”" 7”# 7”% 7”, 7&”. 7(”6 70”8 72”Ì@ 7:”ÌB 7<”ÌF 7Ì@”ÌH 7ÌB”ÌI 7ÌC”ÌJ 7ÌC’” 8” 8‘”	 9š” ;” ;” ;” ;” ;” ;”" ;”# ;”- ;)”/ ;+Ü ” <” <” <”" <”# <”% <”, <&”. <(”9 <3”; <5”ÌC <=”ÌE <?”ÌI <ÌC”ÌK <ÌE”ÌL <ÌF”ÌM <ÌF’” =” =‘”	 >—” Ì@” Ì@” Ì@	” Ì@” Ì@” Ì@” Ì@’” ÌB” ÌBÜ ” ÌC” ÌC” ÌC” ÌC” ÌC”% ÌC”& ÌC ”. ÌC(”/ ÌC)”3 ÌC-”4 ÌC.”9 ÌC3”; ÌC5”? ÌC9”Ì@ ÌC:”ÌH ÌCÌB”ÌJ ÌCÌD”ÌN ÌCÌH”ÌO ÌCÌI”ÌW ÌCÌQ”ÌX ÌCÌR”ÌY ÌCÌRœ” ÌE” ÌE
+” ÌE” ÌE” ÌE” ÌE”  ÌE”$ ÌE”' ÌE!”( ÌE"”, ÌE&”. ÌE(’” ÌF” ÌF” ÌG” ÌG” ÌG”& ÌG”' ÌG”- ÌG%”/ ÌG'”2 ÌG*”3 ÌG+”7 ÌG/”8 ÌG0”< ÌG4”= ÌG5”> ÌG5Ü ” ÌH” ÌH” ÌH”& ÌH”' ÌH”) ÌH!”0 ÌH(”2 ÌH*”8 ÌH0”: ÌH2”ÌB ÌH:”ÌD ÌH<”ÌH ÌHÌ@”ÌJ ÌHÌB”ÌK ÌHÌC”ÌL ÌHÌCœ” ÌI” ÌI” ÌI”! ÌI”" ÌI”$ ÌI”' ÌI”) ÌI!”9 ÌI1”; ÌI3”< ÌI4”= ÌI4‘” ÌJ‘” ÌJÜ ” ÌK” ÌK” ÌK”& ÌK”' ÌK”) ÌK!”0 ÌK(”2 ÌK*”5 ÌK-”6 ÌK.”= ÌK5”ÌA ÌK9”ÌG ÌK?”ÌI ÌKÌA”ÌQ ÌKÌI”ÌS ÌKÌK”ÌW ÌKÌO”ÌY ÌKÌQ”ÌZ ÌKÌR”Ì[ ÌKÌR‘” ÌL‘”	 ÌM”” ÌM” ÌM” ÌM” ÌMš” ÌN” ÌN” ÌN” ÌN” ÌN”+ ÌN%”- ÌN'”2 ÌN,”3 ÌN-”4 ÌN-Ü ” ÌO” ÌO” ÌO”" ÌO”# ÌO”% ÌO”, ÌO&”. ÌO(”: ÌO4”< ÌO6”ÌD ÌO>”ÌF ÌOÌ@”ÌJ ÌOÌD”ÌL ÌOÌF”ÌM ÌOÌG”ÌN ÌOÌG‘”	 ÌP‘” ÌP—” ÌQ” ÌQ
+” ÌQ” ÌQ” ÌQ”" ÌQ”# ÌQ‘”	 ÌR’” ÌS” ÌS‘” ÌU’” ÌV” ÌV
+–” ÌV” ÌV
+” ÌŠ” ÌŠ
+” ÌŠ” ÌŠ–” ÌV” ÌV
+” ÌŠ” ÌŠ” ÌŠ”  ÌŠ –” ÌV” ÌV
+” ÌŠ"”" ÌŠ1”# ÌŠ2”, ÌŠ;’” ÌW” ÌW	–” ÌW” ÌW	” Ì`” Ì`” Ì`” Ì`–” ÌW” ÌW	” Ì`” Ì`$”  Ì`%”) Ì`.Ü ” ÌW” ÌW	” Ìa” Ìa” Ìa” Ìa” Ìa”  Ìa”" Ìa”( Ìa”* Ìa!”+ Ìa"”- Ìa$”/ Ìa&”4 Ìa+”6 Ìa-”? Ìa6”ÌA Ìa8”” ÌX” ÌX” ÌX” ÌX–” ÌX” ÌX” ÌY” ÌY” ÌY” ÌY–” ÌX” ÌX” ÌY” ÌY!” ÌY"”$ ÌY+–” ÌX” ÌX” ÌZ” ÌZ” ÌZ” ÌZŸ” ÌX” ÌX” Ì[” Ì[” Ì[” Ì[” Ì[”! Ì[”' Ì[!”( Ì["”, Ì[&”. Ì[(”/ Ì[(”0 Ì[)”1 Ì[*’” ÌX” ÌX”” Ì\” Ì\” Ì\” Ì\–” Ì\” Ì\” Ì]” Ì]” Ì]” Ì]˜” Ì\” Ì\” Ì]” Ì]"” Ì]#”& Ì]-”' Ì].”+ Ì]2–” Ì\” Ì\” Ì]4” Ì]=” Ì]>”$ Ì]ÌG’” Ì\” Ì\’” Ì^” Ì^’” Ì^” Ì^’” ÌW” ÌW	’” Ìc” Ìc–” Ìc” Ìc” Ìˆ” Ìˆ”  Ìˆ”! Ìˆ˜” Ìc” Ìc” Ìˆ” Ìˆ ” Ìˆ!”% Ìˆ)”& Ìˆ*”) Ìˆ-’” Ìd” Ìd–” Ìd” Ìd” Ì†	” Ì†” Ì†” Ì†Ü ” Ìe
+” Ìe” Ìe” Ìe”" Ìe”& Ìe”( Ìe”/ Ìe&”1 Ìe(”5 Ìe,”6 Ìe-”> Ìe5”Ì@ Ìe7”ÌE Ìe<”ÌG Ìe>”ÌH Ìe?”ÌI ÌeÌH”ÌK ÌeÌJ”ÌM ÌeÌL”ÌP ÌeÌO”ÌT ÌeÌS”ÌU ÌeÌT”Ì] ÌeÌ\”Ì` ÌeÌ_”Ìa ÌeÌ`”Ìb ÌeÌ`”Ìc ÌeÌa”Ìd ÌeÌb”Ìe ÌeÌcÜ ” Ìf
+” Ìf” Ìf” Ìf”" Ìf”' Ìf”) Ìf ”1 Ìf(”3 Ìf*”7 Ìf.”8 Ìf/”= Ìf4”? Ìf6”ÌD Ìf;”ÌF Ìf=”ÌG Ìf>”ÌH ÌfÌG”ÌJ ÌfÌI”ÌL ÌfÌK”ÌO ÌfÌN”ÌS ÌfÌR”ÌT ÌfÌS”ÌY ÌfÌX”Ì\ ÌfÌ[”Ì] ÌfÌ\”Ì^ ÌfÌ\”Ì_ ÌfÌ]”Ì` ÌfÌ^”Ìa ÌfÌ_’” Ìh
+” Ìhš” Ìh
+” Ìh” Ìx” Ìx” Ìx” Ìx”" Ìx”$ Ìx”& Ìx”( Ìx ”” Ìi” Ìi” Ìi” Ìi–” Ìi” Ìi” Ìj” Ìj” Ìj” Ìj–” Ìi” Ìi” Ìj” Ìj%” Ìj&”$ Ìj/˜” Ìi” Ìi” Ìj1” Ìj:” Ìj;”$ ÌjÌD”% ÌjÌE”* ÌjÌJš” Ìi” Ìi” ÌjÌL” ÌjÌR” ÌjÌS” ÌjÌU”  ÌjÌ[”" ÌjÌ]”# ÌjÌ^”% ÌjÌ`’” Ìi” Ìi’” Ìk” Ìk” Ìl” Ìl” Ìl” Ìl”* Ìl%”, Ìl'”4 Ìl/”6 Ìl1”: Ìl5”< Ìl7”Ì@ Ìl;”ÌA Ìl<”ÌK ÌlÌF”ÌM ÌlÌH–” Ìl” Ìl” Ìm”" Ìm”# Ìm”$ Ìm–” Ìl” Ìl” Ìm!” Ìm'” Ìm(” Ìm*–” Ìl” Ìl” Ìm,” Ìm4” Ìm5”! Ìm7–” Ìl” Ìl” Ìn” Ìn”  Ìn”) Ìn$–” Ìl” Ìl” Ìn&”& Ìn6”' Ìn7”0 ÌnÌ@–” Ìl” Ìl” Ìo”% Ìo ”& Ìo!”/ Ìo*–” Ìl” Ìl” Ìo,”" Ìo8”# Ìo9”% Ìo;Ü ” Ìl” Ìl” Ìp” Ìp” Ìp”  Ìp”! Ìp$”# Ìp&”% Ìp(”( Ìp+”, Ìp/”- Ìp0”7 Ìp:”: Ìp=”; Ìp>”< Ìp>”= Ìp?”> ÌpÌ@Ü ” Ìq” Ìq” Ìq” Ìq” Ìq”& Ìq!”) Ìq$”* Ìq%”+ Ìq&”, Ìq'”- Ìq(”0 Ìq+”4 Ìq/”5 Ìq0”> Ìq9”ÌA Ìq<”ÌB Ìq=”ÌC Ìq>”ÌD Ìq?”ÌK ÌqÌF–” Ìq” Ìq” Ìr” Ìr” Ìr” ÌrÜ ” Ìq” Ìq” Ìs” Ìs” Ìs” Ìs”  Ìs ”) Ìs)”, Ìs,”- Ìs-”. Ìs.”/ Ìs/”0 Ìs0”9 Ìs9”: Ìs:”; Ìs;”< Ìs<”ÌE ÌsÌEš” Ìq” Ìq” Ìt” Ìt” Ìt” Ìt” Ìt”  Ìt ”" Ìt"”$ Ìt$” Ìq” Ìq” Ìu” Ìu” Ìu” Ìu” Ìu”! Ìu!”% Ìu%”) Ìu)”* Ìu*”3 Ìu3”8 Ìu8”9 Ìu9˜” Ìu;” Ìu?” ÌuÌ@”# ÌuÌN”% ÌuÌP”& ÌuÌP”' ÌuÌQ”( ÌuÌR’” Ìq” Ìq’” Ìk” Ìk’” Ìh
+” ÌhÜ ” Ìz
+” Ìz” Ìz” Ìz”" Ìz”& Ìz”( Ìz”5 Ìz,”7 Ìz.”; Ìz2”< Ìz3”ÌD Ìz;”ÌF Ìz=”ÌJ ÌzÌA”ÌL ÌzÌC”ÌM ÌzÌD”ÌN ÌzÌM”ÌP ÌzÌO”ÌR ÌzÌQ”ÌU ÌzÌT”ÌY ÌzÌX”ÌZ ÌzÌY”Ìb ÌzÌa”Ìe ÌzÌd”Ìf ÌzÌe”Ìg ÌzÌe”Ìh ÌzÌf”Ìi ÌzÌg”Ìj ÌzÌhÜ ” Ì{
+” Ì{” Ì{” Ì{”" Ì{”( Ì{”* Ì{!”3 Ì{*”5 Ì{,”9 Ì{0”: Ì{1”ÌD Ì{;”ÌF Ì{=”ÌJ Ì{ÌA”ÌL Ì{ÌC”ÌM Ì{ÌD”ÌN Ì{ÌM”ÌP Ì{ÌO”ÌR Ì{ÌQ”ÌU Ì{ÌT”ÌY Ì{ÌX”ÌZ Ì{ÌY”Ìd Ì{Ìc”Ìg Ì{Ìf”Ìh Ì{Ìg”Ìi Ì{Ìg”Ìj Ì{Ìh”Ìk Ì{Ìi”Ìl Ì{Ìj” Ì}
+” Ì}”# Ì}”' Ì}”( Ì}”1 Ì}”2 Ì} ”3 Ì}!”4 Ì}"”< Ì}*”= Ì}+”> Ì},”? Ì}-”ÌD Ì}2–” Ì}
+” Ì}” Ì~” Ì~” Ì~” Ì~–” Ì}
+” Ì}” Ì~” Ì~!” Ì~"” Ì~$–” Ì}
+” Ì}” Ì~&” Ì~.” Ì~/” Ì~1˜” Ì}
+” Ì}” Ì” Ì” Ì”( Ì"”) Ì#”/ Ì)–” Ì}
+” Ì}” Ì+” Ì4” Ì5”& Ì>Ü ” Ì}
+” Ì}” Ì€”" Ì€”# Ì€”' Ì€!”( Ì€"”1 Ì€+”2 Ì€,”3 Ì€-”4 Ì€.”= Ì€7”> Ì€8”? Ì€9”Ì@ Ì€:”ÌI Ì€ÌC–” Ì}
+” Ì}” Ì” Ì”  Ì”" Ìš” Ì}
+” Ì}” Ì‚” Ì‚” Ì‚” Ì‚” Ì‚”! Ì‚”# Ì‚”% Ì‚™” Ì}
+” Ì}” Ìƒ” Ìƒ” Ìƒ” Ìƒ”  Ìƒ”! Ìƒ”* Ìƒ$œ” Ì}
+” Ì}” Ì„” Ì„” Ì„” Ì„”  Ì„”! Ì„”% Ì„”& Ì„ ”4 Ì„.”6 Ì„0’” Ì}
+” Ì}’” Ìd” Ìd’” Ìc” Ìc’” ÌV” ÌV
+‘” Ì‹œ” Ì” Ì” Ì” Ì” Ì”  Ì.”" Ì0”' Ì=”) Ì?”. ÌÌM”0 ÌÌO”8 ÌÌl’” Ì” Ì
+š” Ì” Ì
+” Ì™” Ì™” Ì™” Ì™”" Ì™”$ Ì™”& Ì™”( Ì™”” Ì” Ì
+” Ì” Ì–” Ì” Ì
+” Ì‘	” Ì‘” Ì‘” Ì‘–” Ì” Ì
+” Ì‘” Ì‘” Ì‘ ”$ Ì‘)˜” Ì” Ì
+” Ì‘+” Ì‘4” Ì‘5”$ Ì‘>”% Ì‘?”* Ì‘ÌDš” Ì” Ì
+” Ì‘ÌF” Ì‘ÌL” Ì‘ÌM” Ì‘ÌO”  Ì‘ÌU”" Ì‘ÌW”# Ì‘ÌX”% Ì‘ÌZ’” Ì” Ì
+œ” Ì’” Ì’” Ì’” Ì’”* Ì’”, Ì’”7 Ì’*”9 Ì’,”= Ì’0”? Ì’2”ÌD Ì’7”ÌF Ì’9–” Ì’” Ì’” Ì“	” Ì“” Ì“”" Ì“–” Ì’” Ì’” Ì“” Ì“” Ì“” Ì“ –” Ì’” Ì’” Ì“"” Ì“*” Ì“+”! Ì“-–” Ì’” Ì’” Ì”	” Ì””  Ì””) Ì”–” Ì’” Ì’” Ì””& Ì”.”' Ì”/”0 Ì”8–” Ì’” Ì’” Ì•	”% Ì•”& Ì•”/ Ì•"–” Ì’” Ì’” Ì•$”" Ì•0”# Ì•1”% Ì•3Ü ” Ì’” Ì’” Ì–	” Ì–” Ì–”  Ì–”! Ì–”" Ì–”# Ì–”, Ì–”- Ì– ”5 Ì–(”6 Ì–)”7 Ì–*”8 Ì–+”ÌA Ì–4”ÌB Ì–5”ÌH Ì–;–” Ì’” Ì’” Ì—	” Ì—” Ì—”' Ì—’” Ì” Ì
+‘” ÌšÔrI–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜH‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ÔrJ’§missing¦pluginÃ¦genAbcÂÔ  ÔrK”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache“ÔrL•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ì¢‘ÔrM”¤type¥start£end¥local¶ImportDefaultSpecifierÌ‡ÌÔrN”¤type¥start£end¤nameªIdentifierÌ‡Ì¦routerÔrO•¤type¥start£end¥value£raw§LiteralÌ“Ì¡¬@ohos.router®"@ohos.router"L±ImportDeclarationÌ¤ÌÒ‘M¶ImportDefaultSpecifierÌ«Ì·NªIdentifierÌ«Ì·¬promptActionO§LiteralÌ½ÌÑ²@ohos.promptAction´"@ohos.promptAction"L±ImportDeclarationÌÔÌû‘ÔrP•¤type¥start£end¨imported¥local¯ImportSpecifierÌİÌäNªIdentifierÌİÌä§userApiNªIdentifierÌİÌä§userApiO§LiteralÌìÌú¬../api/index®'../api/index'

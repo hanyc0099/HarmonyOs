@@ -1,0 +1,498 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ7Pif (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import router from "@ohos.router";
+import { userApi } from '../../api/index';
+class SettingsPage extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__phone = new ObservedPropertySimplePU('138****8888', this, "phone");
+        this.__showLogoutDialog = new ObservedPropertySimplePU(false, this, "showLogoutDialog");
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.phone !== undefined) {
+            this.phone = params.phone;
+        }
+        if (params.showLogoutDialog !== undefined) {
+            this.showLogoutDialog = params.showLogoutDialog;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__phone.purgeDependencyOnElmtId(rmElmtId);
+        this.__showLogoutDialog.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__phone.aboutToBeDeleted();
+        this.__showLogoutDialog.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get phone() {
+        return this.__phone.get();
+    }
+    set phone(newValue) {
+        this.__phone.set(newValue);
+    }
+    get showLogoutDialog() {
+        return this.__showLogoutDialog.get();
+    }
+    set showLogoutDialog(newValue) {
+        this.__showLogoutDialog.set(newValue);
+    }
+    aboutToAppear() {
+        this.loadUserInfo();
+    }
+    async loadUserInfo() {
+        try {
+            const res = await userApi.getProfile();
+            if (res.code === 200 && res.data) {
+                const user = res.data;
+                this.phone = user.phone.substring(0, 3) + '****' + user.phone.substring(7);
+            }
+        }
+        catch (error) {
+            console.error('Load user info error:', error);
+        }
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Stack.create();
+            Stack.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(27:5)", "entry");
+            Stack.width('100%');
+            Stack.height('100%');
+        }, Stack);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(28:7)", "entry");
+            Column.width('100%');
+            Column.height('100%');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // é¡¶éƒ¨æ 
+            Row.create();
+            Row.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(30:9)", "entry");
+            // é¡¶éƒ¨æ 
+            Row.width('100%');
+            // é¡¶éƒ¨æ 
+            Row.backgroundColor('#FFFFFF');
+            // é¡¶éƒ¨æ 
+            Row.border({ width: { bottom: 1 }, color: '#F0F3F8' });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('â†');
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(31:11)", "entry");
+            Text.fontSize(20);
+            Text.fontColor('#1A1A2E');
+            Text.padding(16);
+            Text.onClick(() => { router.back(); });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('è´¦å·è®¾ç½®');
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(34:11)", "entry");
+            Text.fontSize(17);
+            Text.fontWeight(FontWeight.Bold);
+            Text.fontColor('#1A1A2E');
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+            Blank.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(36:11)", "entry");
+        }, Blank);
+        Blank.pop();
+        // é¡¶éƒ¨æ 
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Scroll.create();
+            Scroll.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(41:9)", "entry");
+            Scroll.scrollBar(BarState.Off);
+            Scroll.backgroundColor('#F4F6FA');
+        }, Scroll);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(42:11)", "entry");
+            Column.width('100%');
+            Column.padding({ bottom: 24 });
+            Column.alignItems(HorizontalAlign.Start);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // è®¾ç½®é¡¹
+            Column.create();
+            Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(44:13)", "entry");
+            // è®¾ç½®é¡¹
+            Column.backgroundColor('#FFFFFF');
+            // è®¾ç½®é¡¹
+            Column.borderRadius(12);
+            // è®¾ç½®é¡¹
+            Column.margin({ left: 12, right: 12, top: 16, bottom: 12 });
+            // è®¾ç½®é¡¹
+            Column.shadow({ radius: 3, color: 'rgba(0,0,0,0.04)', offsetY: 1 });
+        }, Column);
+        this.SettingRow.bind(this)('æ‰‹æœºå·', this.phone, 'pages/profile/ChangePhonePage');
+        this.SettingRow.bind(this)('ä¿®æ”¹å¯†ç ', '******', 'pages/profile/ChangePasswordPage');
+        // è®¾ç½®é¡¹
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // é€€å‡ºç™»å½•
+            Text.create('é€€å‡ºç™»å½•');
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(53:13)", "entry");
+            // é€€å‡ºç™»å½•
+            Text.width('100%');
+            // é€€å‡ºç™»å½•
+            Text.height(50);
+            // é€€å‡ºç™»å½•
+            Text.textAlign(TextAlign.Center);
+            // é€€å‡ºç™»å½•
+            Text.fontSize(15);
+            // é€€å‡ºç™»å½•
+            Text.fontColor('#E74C3C');
+            // é€€å‡ºç™»å½•
+            Text.backgroundColor('#FFFFFF');
+            // é€€å‡ºç™»å½•
+            Text.borderRadius(12);
+            // é€€å‡ºç™»å½•
+            Text.margin({ left: 12, right: 12 });
+            // é€€å‡ºç™»å½•
+            Text.shadow({ radius: 3, color: 'rgba(0,0,0,0.04)', offsetY: 1 });
+            // é€€å‡ºç™»å½•
+            Text.onClick(() => { this.showLogoutDialog = true; });
+        }, Text);
+        // é€€å‡ºç™»å½•
+        Text.pop();
+        Column.pop();
+        Scroll.pop();
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            // é€€å‡ºç¡®è®¤å¼¹çª—
+            if (this.showLogoutDialog) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(71:9)", "entry");
+                        Column.width('100%');
+                        Column.height('100%');
+                        Column.position({ x: 0, y: 0 });
+                        Column.zIndex(99);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(72:11)", "entry");
+                        Column.width('100%');
+                        Column.height('100%');
+                        Column.backgroundColor('rgba(0,0,0,0.4)');
+                        Column.onClick(() => { this.showLogoutDialog = false; });
+                    }, Column);
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(77:11)", "entry");
+                        Column.width('80%');
+                        Column.padding(24);
+                        Column.backgroundColor('#FFFFFF');
+                        Column.borderRadius(16);
+                        Column.position({ x: '10%', y: '35%' });
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('é€€å‡ºç™»å½•');
+                        Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(78:13)", "entry");
+                        Text.fontSize(17);
+                        Text.fontWeight(FontWeight.Bold);
+                        Text.fontColor('#1A1A2E');
+                        Text.margin({ bottom: 10 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('ç¡®å®šè¦é€€å‡ºå½“å‰è´¦å·å—ï¼Ÿ');
+                        Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(80:13)", "entry");
+                        Text.fontSize(14);
+                        Text.fontColor('#6B7A99');
+                        Text.margin({ bottom: 24 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(82:13)", "entry");
+                        Row.width('100%');
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('å–æ¶ˆ');
+                        Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(83:15)", "entry");
+                        Text.layoutWeight(1);
+                        Text.height(44);
+                        Text.textAlign(TextAlign.Center);
+                        Text.fontSize(15);
+                        Text.fontColor('#6B7A99');
+                        Text.backgroundColor('#F4F6FA');
+                        Text.borderRadius(8);
+                        Text.onClick(() => { this.showLogoutDialog = false; });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('é€€å‡º');
+                        Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(88:15)", "entry");
+                        Text.layoutWeight(1);
+                        Text.height(44);
+                        Text.textAlign(TextAlign.Center);
+                        Text.fontSize(15);
+                        Text.fontColor('#FFFFFF');
+                        Text.backgroundColor('#E74C3C');
+                        Text.borderRadius(8);
+                        Text.margin({ left: 12 });
+                        Text.onClick(() => {
+                            this.showLogoutDialog = false;
+                            router.replaceUrl({ url: 'pages/LoginPage' });
+                        });
+                    }, Text);
+                    Text.pop();
+                    Row.pop();
+                    Column.pop();
+                    Column.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        Stack.pop();
+    }
+    SettingRow(label, value, route, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(115:5)", "entry");
+            Row.width('100%');
+            Row.padding({ left: 16, right: 16, top: 16, bottom: 16 });
+            Row.border({ width: { bottom: 1 }, color: '#F0F3F8' });
+            Row.alignItems(VerticalAlign.Center);
+            Row.onClick(() => { router.pushUrl({ url: route }); });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(label);
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(116:7)", "entry");
+            Text.fontSize(15);
+            Text.fontColor('#1A1A2E');
+            Text.layoutWeight(1);
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(value);
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(118:7)", "entry");
+            Text.fontSize(14);
+            Text.fontColor('#A0ABBE');
+            Text.margin({ right: 8 });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('â€º');
+            Text.debugLine("entry/src/main/ets/pages/profile/SettingsPage.ets(120:7)", "entry");
+            Text.fontSize(18);
+            Text.fontColor('#C0C8D8');
+        }, Text);
+        Text.pop();
+        Row.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+    static getEntryName() {
+        return "SettingsPage";
+    }
+}
+registerNamedRoute(() => new SettingsPage(undefined, {}), "", { bundleName: "com.example.harmonyreader", moduleName: "entry", pagePath: "pages/profile/SettingsPage", pageFullPath: "entry/src/main/ets/pages/profile/SettingsPage", integratedHsp: "false", moduleType: "followWithHap" });
+//# sourceMappingURL=SettingsPage.js.mapÂ’Ùf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsÙ5D:\project\HarmonyOs\entry\src\main\ets\api\index.etsÙFD:\project\HarmonyOs\entry\src\main\ets\pages\profile\SettingsPage.etsÔrB›ªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂºD:\project\HarmonyOs\entry´D:\project\HarmonyOs¥entry¥1.0.0Ô  ºD:\project\HarmonyOs\entryÔrCÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚâimport { router } from '@kit.ArkUI'
+import { userApi, User } from '../../api/index'
+
+@Entry
+@Component
+struct SettingsPage {
+  @State phone: string = '138****8888'
+  @State showLogoutDialog: boolean = false
+
+  aboutToAppear() {
+    this.loadUserInfo()
+  }
+
+  async loadUserInfo() {
+    try {
+      const res = await userApi.getProfile()
+      if (res.code === 200 && res.data) {
+        const user: User = res.data
+        this.phone = user.phone.substring(0, 3) + '****' + user.phone.substring(7)
+      }
+    } catch (error) {
+      console.error('Load user info error:', error)
+    }
+  }
+
+  build() {
+    Stack() {
+      Column() {
+        // é¡¶éƒ¨æ 
+        Row() {
+          Text('â†')
+            .fontSize(20).fontColor('#1A1A2E').padding(16)
+            .onClick(() => { router.back() })
+          Text('è´¦å·è®¾ç½®')
+            .fontSize(17).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
+          Blank()
+        }
+        .width('100%').backgroundColor('#FFFFFF')
+        .border({ width: { bottom: 1 }, color: '#F0F3F8' })
+
+        Scroll() {
+          Column() {
+            // è®¾ç½®é¡¹
+            Column() {
+              this.SettingRow('æ‰‹æœºå·', this.phone, 'pages/profile/ChangePhonePage')
+              this.SettingRow('ä¿®æ”¹å¯†ç ', '******', 'pages/profile/ChangePasswordPage')
+            }
+            .backgroundColor('#FFFFFF').borderRadius(12)
+            .margin({ left: 12, right: 12, top: 16, bottom: 12 })
+            .shadow({ radius: 3, color: 'rgba(0,0,0,0.04)', offsetY: 1 })
+
+            // é€€å‡ºç™»å½•
+            Text('é€€å‡ºç™»å½•')
+              .width('100%').height(50).textAlign(TextAlign.Center)
+              .fontSize(15).fontColor('#E74C3C')
+              .backgroundColor('#FFFFFF').borderRadius(12)
+              .margin({ left: 12, right: 12 })
+              .shadow({ radius: 3, color: 'rgba(0,0,0,0.04)', offsetY: 1 })
+              .onClick(() => { this.showLogoutDialog = true })
+          }
+          .width('100%')
+          .padding({ bottom: 24 })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .scrollBar(BarState.Off).backgroundColor('#F4F6FA')
+      }
+      .width('100%').height('100%')
+
+      // é€€å‡ºç¡®è®¤å¼¹çª—
+      if (this.showLogoutDialog) {
+        Column() {
+          Column()
+            .width('100%').height('100%')
+            .backgroundColor('rgba(0,0,0,0.4)')
+            .onClick(() => { this.showLogoutDialog = false })
+
+          Column() {
+            Text('é€€å‡ºç™»å½•')
+              .fontSize(17).fontWeight(FontWeight.Bold).fontColor('#1A1A2E').margin({ bottom: 10 })
+            Text('ç¡®å®šè¦é€€å‡ºå½“å‰è´¦å·å—ï¼Ÿ')
+              .fontSize(14).fontColor('#6B7A99').margin({ bottom: 24 })
+            Row() {
+              Text('å–æ¶ˆ')
+                .layoutWeight(1).height(44).textAlign(TextAlign.Center)
+                .fontSize(15).fontColor('#6B7A99')
+                .backgroundColor('#F4F6FA').borderRadius(8)
+                .onClick(() => { this.showLogoutDialog = false })
+              Text('é€€å‡º')
+                .layoutWeight(1).height(44).textAlign(TextAlign.Center)
+                .fontSize(15).fontColor('#FFFFFF')
+                .backgroundColor('#E74C3C').borderRadius(8)
+                .margin({ left: 12 })
+                .onClick(() => {
+                  this.showLogoutDialog = false
+                  router.replaceUrl({ url: 'pages/LoginPage' })
+                })
+            }
+            .width('100%')
+          }
+          .width('80%')
+          .padding(24)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(16)
+          .position({ x: '10%', y: '35%' })
+        }
+        .width('100%').height('100%')
+        .position({ x: 0, y: 0 }).zIndex(99)
+      }
+    }
+    .width('100%').height('100%')
+  }
+
+  @Builder
+  SettingRow(label: string, value: string, route: string) {
+    Row() {
+      Text(label)
+        .fontSize(15).fontColor('#1A1A2E').layoutWeight(1)
+      Text(value)
+        .fontSize(14).fontColor('#A0ABBE').margin({ right: 8 })
+      Text('â€º')
+        .fontSize(18).fontColor('#C0C8D8')
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16, bottom: 16 })
+    .border({ width: { bottom: 1 }, color: '#F0F3F8' })
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => { router.pushUrl({ url: route }) })
+  }
+}
+ÀÔrD’¬@ohos.router¯../../api/indexÔrE—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÃÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsAÃªoh-resolveÂEAÂÙ5D:\project\HarmonyOs\entry\src\main\ets\api\index.etsAÃªoh-resolveÂ“ÔrF–§version¤fileªsourceRoot§sources¥names¨mappings¯SettingsPage.js ‘°SettingsPage.etsÜ.–”    ”  	”  ”  ”!  #”"  #˜”   ” ”	 	” ” ” ”) /”* /’” ” ‘”  ’”4 ”ÌA &’”? %”ÌD *‘” /’” 	” ’” 	” ’” 	” ’” 	” ’” 	” 	–” 
+” 
+” 
+	” 
+” 
+” 
+’” ” ”” ”	 ”
+ ” ’” ” š” ” ” ” ” ”% ”&  ”0 *”2 ,”3 ,œ” ” 
+” ” ” ” ”  ”$ ”' !”( "”, &”. (˜” ” ” ” ”  ”! ”% #”& #Ü ” ” ” ” ” ”! ”" ”' ”(  ”1 )”2 *”3 +”5 -”6 .”7 /”: 2”Ì@ 8”ÌC ;”ÌG ?”ÌH Ì@”ÌM ÌE”ÌN ÌF”ÌW ÌO”ÌX ÌP”ÌY ÌQ”ÌZ ÌR”Ì[ ÌR‘” ‘”	 ”” ” ” ” š” ” ” ” ” ”1 +”3 -”8 2”9 3”: 3‘”	 ’” ” ‘” ’” ” 	–” ” 	” Ìm” Ìm
+” Ìm” Ìm–” ” 	” Ìm” Ìm” Ìm” Ìm ’” ” –” ” ” ÌB” ÌB” ÌB” ÌB–” ” ” ÌB” ÌB” ÌB”  ÌB"’” ” ’” ” ’” ” –” ” ” %	” %” %” %’” ” –” ” ” %” %&”  %'”) %0’” ” Ü ” ” ” &	” &” &” &” &”  &”" &”( &!”* &#”+ &$”- &&”/ &(”4 &-”6 &/”? &8”ÌA &:”” 
+” ” ” –” 
+” ” ” ” ” –” 
+” ” ” #” $”$ -–” 
+” ” /” 6” 7” 9Ÿ” 
+” ”  ”  ”  ”  ”  ”!  ”'  #”(  $”,  (”.  *”/  *”0  +”1  ,’” 
+” ”” !
+” !” !” !–” !
+” !” "” "” "” "˜” !
+” !” "” "$” "%”& "/”' "0”+ "4–” !
+” !” "6” "?” "Ì@”$ "ÌI’” !
+” !’” #
+” #’” #
+” #’” ” ’” ” ’” (” (˜” (” (” Ì@	” Ì@” Ì@”% Ì@”& Ì@”) Ì@–” (” (” Ì@!”" Ì@0”# Ì@1”, Ì@:’” )
+” )–” )
+” )” <” <” <” <š” )
+” )” =” =” =” =”# =”% =”' =”) =!˜” )
+” )” >” >” >”- >%”. >&”3 >+’” *” *’” +” +’” *” *–” +” +” /”" /”# /”, /&’” *” *–” +” +” /(” /4”  /5”" /7’” *” *Ü ” +” +” 0” 0” 0” 0”  0”" 0”$ 0”& 0 ”+ 0%”- 0'”/ 0)”1 0+”4 0.”6 00”8 02”: 04”Ì@ 0:”ÌB 0<”ÌD 0>”ÌF 0Ì@’” *” *Ü ” +” +” 1” 1” 1” 1”" 1”$ 1”% 1”' 1!”, 1&”. 1(”Ì@ 1:”ÌB 1<”ÌI 1ÌC”ÌK 1ÌE”ÌL 1ÌF”ÌN 1ÌH” ,” ,” ,” ,”# ,”( ,#”* ,%”. ,)”/ ,*”4 ,/”6 ,1”ÌU ,ÌP”ÌV ,ÌQ›” -” -” -” -”# -”) -$”+ -&”3 -.”5 -0”ÌW -ÌR”ÌX -ÌS’” *” *’” +” +’” 3” 3”” 4” 4” 4” 4’” 3” 3–” 4” 4” 5” 5” 5” 5’” 3” 3–” 4” 4” 5” 5#” 5$” 5&’” 3” 3˜” 4” 4” 5(” 51” 52”$ 5;”% 5<”+ 5ÌB’” 3” 3–” 4” 4” 6” 6” 6” 6’” 3” 3–” 4” 4” 6” 6%” 6&”$ 6/’” 3” 3–” 4” 4” 7”  7”! 7”* 7(’” 3” 3–” 4” 4” 7*” 76” 77”  79’” 3” 3ž” 4” 4” 8” 8” 8” 8” 8”  8”" 8 ”$ 8"”) 8'”+ 8)”- 8+”/ 8-’” 3” 3Ü ” 4” 4” 9” 9” 9” 9”  9”" 9 ”# 9!”% 9#”* 9(”, 9*”> 9<”Ì@ 9>”ÌG 9ÌE”ÌI 9ÌG”ÌJ 9ÌH”ÌL 9ÌJ’” 3” 3Ü ” 4” 4” :” :” :” :” :”! :”% :#”& :$”6 :4”9 :7”= :;”> :;”? :<”Ì@ :=’” 3” 3’” 4” 4’” )
+” )’” (” (’” ” ’” ÌD” ÌD–” ÌE” ÌE
+” ÌE” ÌE”% ÌE”' ÌE!’” ÌF” ÌF–” ÌF” ÌF” Ìi	”$ Ìi”% Ìi”+ Ìi–” ÌF” ÌF” Ìi”% Ìi”& Ìi”, Ìi$ž” ÌF” ÌF” Ìj	”' Ìj”( Ìj”* Ìj”+ Ìj”- Ìj”. Ìj”0 Ìj”1 Ìj”3 Ìj”4 Ìj”6 Ìj –” ÌF” ÌF” Ìj"”% Ìj(”& Ìj)”( Ìj+’” ÌG
+” ÌG–” ÌG
+” ÌG” ÌH”$ ÌH”% ÌH”+ ÌH–” ÌG
+” ÌG” ÌH”% ÌH!”& ÌH"”, ÌH(–” ÌG
+” ÌG” ÌI”. ÌI”/ ÌI”Ì@ ÌI.Ü ” ÌG
+” ÌG” ÌJ”& ÌJ”' ÌJ”* ÌJ”, ÌJ”/ ÌJ”3 ÌJ!”4 ÌJ"”ÌD ÌJ2”ÌG ÌJ5”ÌL ÌJ:”ÌM ÌJ:”ÌN ÌJ;”ÌO ÌJ<’” ÌG
+” ÌG’” ÌL
+” ÌL–” ÌL
+” ÌL” Ìc”$ Ìc”% Ìc”* Ìc–” ÌL
+” ÌL” Ìd”& Ìd”' Ìd”) Ìd–” ÌL
+” ÌL” Ìe”. Ìe”/ Ìe”8 Ìe$–” ÌL
+” ÌL” Ìf”+ Ìf”, Ìf”. Ìfž” ÌL
+” ÌL” Ìg”' Ìg”( Ìg”* Ìg”+ Ìg”- Ìg”2 Ìg”4 Ìg ”5 Ìg!”7 Ìg#”< Ìg(”> Ìg*”” ÌM” ÌM”$ ÌM”* ÌM–” ÌM” ÌM” ÌN”% ÌN”& ÌN”( ÌN˜” ÌM” ÌM” ÌN”' ÌN&”( ÌN'”2 ÌN1”3 ÌN2”7 ÌN6–” ÌM” ÌM” ÌN8”& ÌNÌA”' ÌNÌB”0 ÌNÌKš” ÌM” ÌM” ÌNÌM”# ÌNÌS”$ ÌNÌT”& ÌNÌV”, ÌNÌ\”. ÌNÌ^”0 ÌNÌ`”2 ÌNÌb’” ÌM” ÌM”” ÌO” ÌO”$ ÌO”1 ÌO–” ÌO” ÌO” ÌP”% ÌP”& ÌP”( ÌP–” ÌO” ÌO” ÌP”& ÌP%”' ÌP&”0 ÌP/š” ÌO” ÌO” ÌP1”# ÌP7”$ ÌP8”& ÌP:”, ÌPÌ@”. ÌPÌB”0 ÌPÌD”2 ÌPÌF’” ÌO” ÌO’” ÌQ” ÌQ–” ÌQ” ÌQ” Ìa”! Ìa”" Ìa”( Ìa”” ÌR” ÌR”$ ÌR”( ÌR–” ÌR” ÌR” ÌS”) ÌS”* ÌS”+ ÌS–” ÌR” ÌR” ÌS!”# ÌS'”$ ÌS(”& ÌS*˜” ÌR” ÌR” ÌS,”& ÌS5”' ÌS6”0 ÌS?”1 ÌSÌ@”7 ÌSÌF–” ÌR” ÌR” ÌT”% ÌT”& ÌT”( ÌT–” ÌR” ÌR” ÌT”& ÌT'”' ÌT(”0 ÌT1–” ÌR” ÌR” ÌU”, ÌU ”- ÌU!”6 ÌU*–” ÌR” ÌR” ÌU,”) ÌU8”* ÌU9”+ ÌU:Ü ” ÌR” ÌR” ÌV”$ ÌV”% ÌV”( ÌV”* ÌV”- ÌV!”1 ÌV%”2 ÌV&”ÌB ÌV6”ÌE ÌV9”ÌJ ÌV>”ÌK ÌV>”ÌL ÌV?”ÌM ÌVÌ@’” ÌR” ÌR”” ÌW” ÌW”$ ÌW”( ÌW–” ÌW” ÌW” ÌX”) ÌX”* ÌX”+ ÌX–” ÌW” ÌW” ÌX!”# ÌX'”$ ÌX(”& ÌX*˜” ÌW” ÌW” ÌX,”& ÌX5”' ÌX6”0 ÌX?”1 ÌXÌ@”7 ÌXÌF–” ÌW” ÌW” ÌY”% ÌY”& ÌY”( ÌY–” ÌW” ÌW” ÌY”& ÌY'”' ÌY(”0 ÌY1–” ÌW” ÌW” ÌZ”, ÌZ ”- ÌZ!”6 ÌZ*–” ÌW” ÌW” ÌZ,”) ÌZ8”* ÌZ9”+ ÌZ:š” ÌW” ÌW” Ì[”# Ì[”$ Ì[”& Ì[”* Ì[”, Ì[ ”. Ì["”0 Ì[$—” ÌW” ÌW” Ì\”$ Ì\”% Ì\”( Ì\”* Ì\—” Ì]”  Ì]”! Ì]”1 Ì]'”4 Ì]*”9 Ì]/”: Ì]/œ” Ì^”" Ì^”# Ì^”- Ì^#”. Ì^$”0 Ì^&”3 Ì^)”5 Ì^+”ÌF Ì^<”ÌH Ì^>”ÌI Ì^?”ÌJ Ì^?’” Ì_” Ì_’” ÌW” ÌW’” ÌQ” ÌQ’” ÌL
+” ÌL’” ÌF” ÌF‘” Ìk‘” Ìk’” ” 	‘” Ìn˜” Ìq” Ìq” Ìq” Ìq” Ìq” Ìq)” Ìq+”" Ìq8’” Ìr” Ìr–” Ìr” Ìr” Ìz” Ìz
+” Ìz” ÌzÜ ” Ìr” Ìr” Ì{” Ì{” Ì{” Ì{” Ì{”  Ì{”" Ì{”$ Ì{”) Ì{”+ Ì{ ”- Ì{"”/ Ì{$”2 Ì{'”4 Ì{)”6 Ì{+”8 Ì{-”> Ì{3”Ì@ Ì{5”ÌB Ì{7”ÌD Ì{9Ü ” Ìr” Ìr” Ì|” Ì|” Ì|” Ì|” Ì|”  Ì|”" Ì|”( Ì|”* Ì|”+ Ì| ”- Ì|"”/ Ì|$”4 Ì|)”6 Ì|+”? Ì|4”ÌA Ì|6˜” Ìr” Ìr” Ì}” Ì}” Ì}”( Ì}”) Ì}”/ Ì}$Ü ” Ìr” Ìr” Ì~” Ì~” Ì~” Ì~” Ì~”  Ì~”& Ì~”' Ì~”. Ì~#”/ Ì~$”1 Ì~&”4 Ì~)”6 Ì~+”; Ì~0”= Ì~2”> Ì~3”? Ì~3”Ì@ Ì~4”ÌA Ì~5”” Ìs” Ìs
+” Ìs” Ìs–” Ìs” Ìs
+” Ìt	” Ìt” Ìt” Ìt–” Ìs” Ìs
+” Ìt” Ìt” Ìt ”$ Ìt)–” Ìs” Ìs
+” Ìt+” Ìt7” Ìt8” Ìt9’” Ìs” Ìs
+”” Ìu” Ìu
+” Ìu” Ìu–” Ìu” Ìu
+” Ìv	” Ìv” Ìv” Ìv–” Ìu” Ìu
+” Ìv” Ìv” Ìv ”$ Ìv)š” Ìu” Ìu
+” Ìv+” Ìv1” Ìv2” Ìv4” Ìv9”! Ìv;”" Ìv<”$ Ìv>’” Ìu” Ìu
+”” Ìw” Ìw
+” Ìw” Ìw–” Ìw” Ìw
+” Ìx	” Ìx” Ìx” Ìx–” Ìw” Ìw
+” Ìx” Ìx” Ìx ”$ Ìx)’” Ìw” Ìw
+’” Ìr” Ìr‘” ÌÔrG–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ7‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  ÌŽ ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ìž ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌÐ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  ÌÝ ‘”  ÌÞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìð ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìý ‘”  Ìþ ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ÔrH’§missing¦pluginÃ¦genAbcÂÔ  ÔrI”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache’ÔrJ•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ì¢‘ÔrK”¤type¥start£end¥local¶ImportDefaultSpecifierÌ‡ÌÔrL”¤type¥start£end¤nameªIdentifierÌ‡Ì¦routerÔrM•¤type¥start£end¥value£raw§LiteralÌ“Ì¡¬@ohos.router®"@ohos.router"J±ImportDeclarationÌ¤ÌÎ‘ÔrN•¤type¥start£end¨imported¥local¯ImportSpecifierÌ­Ì´LªIdentifierÌ­Ì´§userApiLªIdentifierÌ­Ì´§userApiM§LiteralÌ¼ÌÍ¯../../api/index±'../../api/index'

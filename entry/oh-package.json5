@@ -1,0 +1,6 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "用户端入口模块",
+  "dependencies": {}
+}

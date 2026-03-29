@@ -1,0 +1,11 @@
+{
+  "module": {
+    "name": "commons",
+    "type": "shared",
+    "description": "公共模块",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

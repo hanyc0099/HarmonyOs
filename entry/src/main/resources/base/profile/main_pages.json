@@ -1,0 +1,33 @@
+{
+  "src": [
+    "pages/LoginPage",
+    "pages/RegisterPage",
+    "pages/MainPage",
+    "pages/home/HomePage",
+    "pages/square/SquarePage",
+    "pages/shelf/ShelfPage",
+    "pages/read/ReadPage",
+    "pages/read/BookDetailPage",
+    "pages/message/MessagePage",
+    "pages/message/ChatPage",
+    "pages/message/NotificationPage",
+    "pages/profile/ProfilePage",
+    "pages/profile/SettingsPage",
+    "pages/profile/EditProfilePage",
+    "pages/profile/WeeklyReportPage",
+    "pages/profile/ChangePasswordPage",
+    "pages/profile/ReportPage",
+    "pages/profile/PrivacyPage",
+    "pages/profile/ChangePhonePage",
+    "pages/profile/ChangeAvatarPage",
+    "pages/square/NoteDetailPage",
+    "pages/square/CreateNotePage",
+    "pages/square/BookSelectPage",
+    "pages/square/GroupDetailPage",
+    "pages/SearchPage",
+    "pages/BookListPage",
+    "pages/FriendsPage",
+    "pages/UserSearchPage",
+    "pages/ForgotPasswordPage"
+  ]
+}

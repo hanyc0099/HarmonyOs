@@ -1,0 +1,43 @@
+{
+  "app": {
+    "products": [
+      {
+        "name": "default",
+        "compileSdkVersion": "6.0.2(22)",
+        "compatibleSdkVersion": "6.0.2(22)",
+        "runtimeOS": "HarmonyOS",
+        "targetSdkVersion": "6.0.2(22)",
+        "signingConfig": "default"
+      }
+    ],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\Lenovo\\.ohos\\config\\default_HarmonyOs__Gxohl5zbKfVcALp2nd0HRhfmPAPRv6KDhPXMUXL7uk=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BA86E6387C2B3091E7224887425E923C1BF88BC1A2FB4F01824299D0993ACB373D1FBBEEA33FEDD",
+          "profile": "C:\\Users\\Lenovo\\.ohos\\config\\default_HarmonyOs__Gxohl5zbKfVcALp2nd0HRhfmPAPRv6KDhPXMUXL7uk=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\Lenovo\\.ohos\\config\\default_HarmonyOs__Gxohl5zbKfVcALp2nd0HRhfmPAPRv6KDhPXMUXL7uk=.p12",
+          "storePassword": "0000001B31117B88DDF3C511F012DA9F9FAE691F526B7E9BF890BFFDE6D9DFD4478A6ED7DD7699B875633A"
+        }
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

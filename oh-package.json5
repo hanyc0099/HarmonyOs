@@ -1,0 +1,7 @@
+{
+  "modelVersion": "6.0.2",
+  "name": "harmony-reader",
+  "version": "1.0.0",
+  "description": "基于HarmonyOS的文学阅读社交平台",
+  "dependencies": {}
+}
