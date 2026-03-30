@@ -20,6 +20,7 @@
     "pages/profile/PrivacyPage",
     "pages/profile/ChangePhonePage",
     "pages/profile/ChangeAvatarPage",
+    "pages/profile/AuthorApplyPage",
     "pages/square/NoteDetailPage",
     "pages/square/CreateNotePage",
     "pages/square/BookSelectPage",

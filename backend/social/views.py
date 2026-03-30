@@ -6,8 +6,9 @@ from django.db.models import Q
 from .models import Note, Comment, LikeRecord, BookGroup, GroupMember, Report
 from .serializers import (
     NoteSerializer, NoteCreateSerializer, CommentSerializer, CommentCreateSerializer,
-    BookGroupSerializer, GroupMemberSerializer, ReportSerializer
+    BookGroupSerializer, GroupMemberSerializer, ReportSerializer, ReportListSerializer
 )
+from users.notifications import notify_like, notify_comment
 
 
 class NoteListView(APIView):
@@ -120,7 +121,6 @@ class NoteLikeView(APIView):
         )
 
         if not created:
-            # 取消点赞
             like.delete()
             note.like_count = max(0, note.like_count - 1)
             note.save()
@@ -132,6 +132,17 @@ class NoteLikeView(APIView):
 
         note.like_count += 1
         note.save()
+        
+        if note.user_id != request.user.id:
+            liker_name = request.user.nickname or request.user.phone[:3] + '****' + request.user.phone[7:]
+            notify_like(
+                user_id=note.user_id,
+                liker_name=liker_name,
+                target_type='笔记',
+                target_id=note.id,
+                target_title=note.content[:20] if note.content else '笔记'
+            )
+        
         return Response({
             'code': 200,
             'message': '点赞成功',
@@ -177,7 +188,6 @@ class CommentListView(APIView):
         if serializer.is_valid():
             comment = serializer.save(user=request.user)
 
-            # 更新目标评论数
             target_type = serializer.validated_data['target_type']
             target_id = serializer.validated_data['target_id']
             if target_type == 'note':
@@ -186,6 +196,19 @@ class CommentListView(APIView):
                         target_type='note', target_id=target_id, status='normal'
                     ).count()
                 )
+                try:
+                    note = Note.objects.get(id=target_id)
+                    if note.user_id != request.user.id:
+                        commenter_name = request.user.nickname or request.user.phone[:3] + '****' + request.user.phone[7:]
+                        notify_comment(
+                            user_id=note.user_id,
+                            commenter_name=commenter_name,
+                            target_type='笔记',
+                            target_id=target_id,
+                            comment_content=comment.content
+                        )
+                except Note.DoesNotExist:
+                    pass
 
             return Response({
                 'code': 200,
@@ -364,3 +387,102 @@ class ReportView(APIView):
             'message': '举报失败',
             'errors': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ReportListView(APIView):
+    """获取用户举报记录"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        reports = Report.objects.filter(reporter=request.user).order_by('-created_at')
+        serializer = ReportListSerializer(reports, many=True)
+        return Response({
+            'code': 200,
+            'data': serializer.data
+        })
+
+
+class ReportHandleView(APIView):
+    """管理员处理举报"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        if request.user.role != 'admin':
+            return Response({
+                'code': 403,
+                'message': '无权限操作'
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            report = Report.objects.get(pk=pk)
+        except Report.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '举报记录不存在'
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        action = request.data.get('action')
+        remark = request.data.get('remark', '')
+
+        if action not in ['process', 'ignore']:
+            return Response({
+                'code': 400,
+                'message': '无效的操作'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        from django.utils import timezone
+        report.status = 'processed' if action == 'process' else 'ignored'
+        report.handler_id = request.user.id
+        report.handled_at = timezone.now()
+        report.save()
+
+        target_type_display = {
+            'user': '用户',
+            'book': '书籍',
+            'note': '笔记',
+            'comment': '评论'
+        }.get(report.target_type, report.target_type)
+
+        from users.notifications import notify_report_status
+        notify_report_status(
+            user_id=report.reporter_id,
+            report_type=target_type_display,
+            status=report.status,
+            remark=remark
+        )
+
+        if action == 'process':
+            if report.target_type == 'note':
+                Note.objects.filter(id=report.target_id).update(status='hidden')
+            elif report.target_type == 'comment':
+                Comment.objects.filter(id=report.target_id).update(status='hidden')
+
+        return Response({
+            'code': 200,
+            'message': '处理成功'
+        })
+
+
+class AdminReportListView(APIView):
+    """管理员获取所有举报列表"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != 'admin':
+            return Response({
+                'code': 403,
+                'message': '无权限操作'
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        status_filter = request.query_params.get('status', 'all')
+        reports = Report.objects.all()
+        
+        if status_filter != 'all':
+            reports = reports.filter(status=status_filter)
+        
+        reports = reports.order_by('-created_at')
+        serializer = ReportListSerializer(reports, many=True)
+        return Response({
+            'code': 200,
+            'data': serializer.data
+        })

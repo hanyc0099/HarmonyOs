@@ -29,8 +29,15 @@ struct ChangePasswordPage {
     }
 
     this.isLoading = true
+    
+    console.log('ChangePassword - Sending request with params:')
+    console.log('  old_password length:', this.oldPassword.length)
+    console.log('  new_password length:', this.newPassword.length)
+    
     try {
       const res = await userApi.changePassword(this.oldPassword, this.newPassword)
+      console.log('ChangePassword - Response:', JSON.stringify(res))
+      
       if (res.code === 200) {
         promptAction.showToast({ message: '密码修改成功', duration: 2000 })
         router.back()
@@ -38,10 +45,11 @@ struct ChangePasswordPage {
         promptAction.showToast({ message: '请先登录', duration: 2000 })
         router.replaceUrl({ url: 'pages/LoginPage' })
       } else {
+        console.error('ChangePassword - Error response:', res)
         promptAction.showToast({ message: res.message || '修改失败', duration: 2000 })
       }
     } catch (error) {
-      console.error('Change password error:', error)
+      console.error('ChangePassword - Request error:', error)
       promptAction.showToast({ message: '网络错误', duration: 2000 })
     } finally {
       this.isLoading = false
@@ -50,7 +58,6 @@ struct ChangePasswordPage {
 
   build() {
     Column() {
-      // 顶部栏
       Row() {
         Text('←')
           .fontSize(20).fontColor('#1A1A2E').padding(16)
@@ -67,23 +74,20 @@ struct ChangePasswordPage {
       .width('100%').backgroundColor('#FFFFFF')
       .border({ width: { bottom: 1 }, color: '#F0F3F8' })
 
-      Scroll() {
+      Column() {
         Column() {
-          Column() {
-            this.PasswordItem('原密码', this.oldPassword, '请输入原密码', (v: string) => { this.oldPassword = v })
-            this.PasswordItem('新密码', this.newPassword, '请输入新密码（至少6位）', (v: string) => { this.newPassword = v })
-            this.PasswordItem('确认密码', this.confirmPassword, '请再次输入新密码', (v: string) => { this.confirmPassword = v })
-          }
-          .width('100%')
-          .padding(16)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ top: 16 })
+          this.PasswordItem('原密码', this.oldPassword, '请输入原密码', (v: string) => { this.oldPassword = v })
+          this.PasswordItem('新密码', this.newPassword, '请输入新密码（至少6位）', (v: string) => { this.newPassword = v })
+          this.PasswordItem('确认密码', this.confirmPassword, '请再次输入新密码', (v: string) => { this.confirmPassword = v })
         }
+        .width('100%')
         .padding(16)
+        .backgroundColor('#FFFFFF')
+        .borderRadius(12)
+        .margin({ top: 16 })
       }
+      .padding(16)
       .layoutWeight(1)
-      .scrollBar(BarState.Off)
       .backgroundColor('#F4F6FA')
     }
     .width('100%').height('100%')

@@ -146,6 +146,7 @@ export default function AuthorAppliesPage() {
     <div>
       <Card
         title="作家认证审核"
+        styles={{ bodyStyle: { paddingTop: 0 } }}
         extra={
           <Radio.Group
             value={statusFilter}

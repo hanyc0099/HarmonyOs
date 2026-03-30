@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI'
 import { promptAction } from '@kit.ArkUI'
 import { socialApi, BookGroup, GroupMember } from '../../api/index'
+import { httpClient } from '../../api/HttpClient'
 
 @Entry
 @Component
@@ -80,11 +81,18 @@ struct GroupDetailPage {
     }
   }
 
+  goToBookDetail() {
+    if (this.groupInfo?.book_id) {
+      router.pushUrl({ url: 'pages/read/BookDetailPage', params: { bookId: this.groupInfo.book_id } })
+    }
+  }
+
   getAvatarText(name: string): string {
     return name ? name.charAt(0) : '?'
   }
 
   formatTime(timeStr: string): string {
+    if (!timeStr) return ''
     const date = new Date(timeStr)
     return date.toLocaleDateString()
   }
@@ -131,10 +139,10 @@ struct GroupDetailPage {
             .fontSize(32)
             .fontWeight(FontWeight.Bold)
             .textAlign(TextAlign.Center)
-            .margin({ top: 30 })
+            .margin({ top: 24 })
 
           Text(this.groupInfo?.name || '')
-            .fontSize(22)
+            .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor('#1A1A2E')
             .margin({ top: 16 })
@@ -154,35 +162,44 @@ struct GroupDetailPage {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
 
-          Row() {
-            Text('创建者: ')
-              .fontSize(13)
-              .fontColor('#A0ABBE')
-            Text(this.groupInfo?.creator?.nickname || '未知')
-              .fontSize(13)
-              .fontColor('#1E6FFF')
-          }
-          .margin({ top: 12 })
-
-          if (this.groupInfo?.book_title) {
+          Column() {
             Row() {
-              Text('共读书籍: ')
+              Text('创建者: ')
                 .fontSize(13)
                 .fontColor('#A0ABBE')
-              Text('《' + this.groupInfo.book_title + '》')
+              Text(this.groupInfo?.creator?.nickname || '未知')
                 .fontSize(13)
                 .fontColor('#1E6FFF')
             }
-            .margin({ top: 8 })
-          }
+            .margin({ top: 16 })
 
-          Text('创建时间: ' + this.formatTime(this.groupInfo?.created_at || ''))
-            .fontSize(12)
-            .fontColor('#A0ABBE')
-            .margin({ top: 8 })
+            if (this.groupInfo?.book_id && this.groupInfo?.book_title) {
+              Row() {
+                Text('共读书籍: ')
+                  .fontSize(13)
+                  .fontColor('#A0ABBE')
+                Text('《' + this.groupInfo.book_title + '》')
+                  .fontSize(13)
+                  .fontColor('#1E6FFF')
+                  .decoration({ type: TextDecorationType.Underline, color: '#1E6FFF' })
+              }
+              .margin({ top: 8 })
+              .padding(8)
+              .backgroundColor('#F8FAFF')
+              .borderRadius(8)
+              .onClick(() => this.goToBookDetail())
+            }
+
+            Text('创建时间: ' + this.formatTime(this.groupInfo?.created_at || ''))
+              .fontSize(12)
+              .fontColor('#A0ABBE')
+              .margin({ top: 12 })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Center)
         }
         .width('100%')
-        .padding({ bottom: 24 })
+        .padding({ left: 16, right: 16, bottom: 24 })
         .backgroundColor('#FFFFFF')
         .borderRadius(12)
         .margin({ top: 12, left: 12, right: 12 })
@@ -193,14 +210,13 @@ struct GroupDetailPage {
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .backgroundColor(this.groupInfo?.is_member ? '#A0ABBE' : '#1E6FFF')
-          .margin({ top: 24, left: 16, right: 16 })
+          .margin({ top: 24, left: 16, right: 16, bottom: 24 })
           .enabled(!this.groupInfo?.is_member && !this.isJoining)
           .onClick(() => {
             this.joinGroup()
           })
       }
       .width('100%')
-      .padding({ bottom: 24 })
     }
     .scrollBar(BarState.Off)
     .backgroundColor('#F4F6FA')
@@ -211,7 +227,7 @@ struct GroupDetailPage {
   MemberItem(member: GroupMember) {
     Row() {
       if (member.user.avatar) {
-        Image(member.user.avatar)
+        Image(httpClient.getMediaUrl(member.user.avatar))
           .width(44).height(44).borderRadius(22)
           .objectFit(ImageFit.Cover)
       } else {
@@ -225,8 +241,8 @@ struct GroupDetailPage {
       Column() {
         Text(member.user.nickname)
           .fontSize(15).fontWeight(FontWeight.Medium).fontColor('#1A1A2E')
-        Text(member.role === 'admin' ? '管理员' : '成员')
-          .fontSize(12).fontColor(member.role === 'admin' ? '#1E6FFF' : '#A0ABBE')
+        Text(member.role === 'owner' ? '创建者' : (member.role === 'admin' ? '管理员' : '成员'))
+          .fontSize(12).fontColor(member.role === 'owner' || member.role === 'admin' ? '#1E6FFF' : '#A0ABBE')
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -254,7 +270,9 @@ struct GroupDetailPage {
               .fontSize(14)
               .fontColor('#A0ABBE')
           }
+          .width('100%')
           .padding({ top: 50 })
+          .alignItems(HorizontalAlign.Center)
         } else {
           ForEach(this.members, (member: GroupMember) => {
             this.MemberItem(member)
@@ -273,35 +291,22 @@ struct GroupDetailPage {
     Column() {
       Row() {
         Text('←')
-          .fontSize(24)
-          .fontColor('#1A1A2E')
-          .onClick(() => {
-            router.back()
-          })
-
+          .fontSize(20).fontColor('#1A1A2E').padding(16)
+          .onClick(() => { router.back() })
         Text('小组详情')
-          .fontSize(18)
-          .fontColor('#1A1A2E')
-          .fontWeight(FontWeight.Medium)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-
-        Blank()
-          .width(24)
+          .fontSize(17).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
+          .layoutWeight(1).textAlign(TextAlign.Center)
+        Blank().width(52)
       }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 48, bottom: 12 })
-      .backgroundColor('#FFFFFF')
+      .width('100%').backgroundColor('#FFFFFF')
+      .border({ width: { bottom: 1 }, color: '#F0F3F8' })
 
       if (this.isLoading) {
         Column() {
           LoadingProgress()
-            .width(40)
-            .height(40)
-            .color('#1E6FFF')
+            .width(40).height(40).color('#1E6FFF')
           Text('加载中...')
-            .fontSize(14)
-            .fontColor('#A0ABBE')
+            .fontSize(14).fontColor('#A0ABBE')
             .margin({ top: 12 })
         }
         .layoutWeight(1)
@@ -317,23 +322,17 @@ struct GroupDetailPage {
       } else {
         Column() {
           Text('小组不存在')
-            .fontSize(16)
-            .fontColor('#FF4D4F')
+            .fontSize(16).fontColor('#FF4D4F')
           Button('返回')
-            .fontSize(14)
-            .fontColor('#1E6FFF')
+            .fontSize(14).fontColor('#1E6FFF')
             .backgroundColor('transparent')
             .margin({ top: 20 })
-            .onClick(() => {
-              router.back()
-            })
+            .onClick(() => { router.back() })
         }
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       }
     }
-    .width('100%')
-    .height('100%')
-    .backgroundColor('#F4F6FA')
+    .width('100%').height('100%').backgroundColor('#F4F6FA')
   }
 }

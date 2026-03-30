@@ -71,11 +71,14 @@ export interface GroupMember {
 export interface Report {
   id: number
   target_type: string
+  target_type_display: string
   target_id: number
   reason: string
   description: string
   status: string
+  status_display: string
   created_at: string
+  handled_at: string
 }
 
 interface GetNotesParams {
@@ -204,6 +207,10 @@ class SocialApi {
       description: description
     }
     return httpClient.post<Report>('/social/reports/', params, undefined)
+  }
+
+  async getReports(): Promise<ApiResponse<Report[]>> {
+    return httpClient.get<Report[]>('/social/reports/list/', undefined, undefined)
   }
 }
 

@@ -148,6 +148,7 @@ class UserApi {
       old_password: oldPassword,
       new_password: newPassword
     }
+    console.log('UserApi.changePassword - params:', JSON.stringify(params))
     return httpClient.post<null>('/users/change-password/', params, undefined)
   }
 
@@ -217,6 +218,18 @@ class UserApi {
     return httpClient.get<UserSearchResult[]>('/users/follows/', undefined, undefined)
   }
 
+  async applyAuthor(intro: string): Promise<ApiResponse<null>> {
+    interface ApplyParams {
+      intro: string
+    }
+    const params: ApplyParams = { intro: intro }
+    return httpClient.post<null>('/users/author-apply/', params, undefined)
+  }
+
+  async getAuthorApplyStatus(): Promise<ApiResponse<AuthorApplyStatus>> {
+    return httpClient.get<AuthorApplyStatus>('/users/author-apply/status/', undefined, undefined)
+  }
+
   logout(): void {
     httpClient.clearToken()
   }
@@ -246,6 +259,16 @@ export interface UserSearchResult {
   nickname: string
   avatar: string
   is_following: boolean
+}
+
+export interface AuthorApplyStatus {
+  is_author: boolean
+  status: string | null
+  message: string
+  intro?: string
+  remark?: string
+  created_at?: string
+  reviewed_at?: string | null
 }
 
 export const userApi = new UserApi()

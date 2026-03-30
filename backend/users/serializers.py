@@ -8,7 +8,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['phone', 'password', 'nickname', 'role']
+        fields = ['phone', 'password', 'nickname']
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
@@ -80,6 +80,20 @@ class MessageSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    type_display = serializers.SerializerMethodField()
+
     class Meta:
         model = Notification
-        fields = ['id', 'type', 'title', 'content', 'is_read', 'created_at']
+        fields = ['id', 'type', 'type_display', 'title', 'content', 'is_read', 'target_type', 'target_id', 'created_at']
+
+    def get_type_display(self, obj):
+        type_map = {
+            'system': '系统通知',
+            'activity': '活动通知',
+            'like': '点赞通知',
+            'comment': '评论通知',
+            'follow': '关注通知',
+            'report': '举报处理',
+            'content_audit': '内容审核'
+        }
+        return type_map.get(obj.type, obj.type)

@@ -27,7 +27,7 @@ const statusMap: Record<string, { color: string; text: string }> = {
   offline: { color: 'error', text: '已下架' },
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://192.168.10.3:8000'
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:8000'
 
 export default function WorksPage() {
   const [books, setBooks] = useState<Book[]>([])

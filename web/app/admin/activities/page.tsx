@@ -1,91 +1,99 @@
 'use client'
 
-import { useState } from 'react'
-import { Card, Table, Button, Tag, Space, Modal, Form, Input, DatePicker, message, Descriptions } from 'antd'
-import { PlusOutlined, EditOutlined, EyeOutlined, StopOutlined } from '@ant-design/icons'
+import { useState, useEffect } from 'react'
+import { Card, Table, Button, Tag, Space, Modal, Form, Input, DatePicker, message, Descriptions, Select } from 'antd'
+import { PlusOutlined, EyeOutlined, StopOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { Dayjs } from 'dayjs'
+import { activityApi } from '@/lib/api'
 
 interface Activity {
   id: number
   title: string
   type: string
-  startDate: string
-  endDate: string
-  participants: number
-  description?: string
-  status: 'ongoing' | 'ended'
+  description: string
+  start_time: string
+  end_time: string
+  status: string
+  created_at: string
 }
 
-const mockActivities: Activity[] = [
-  { id: 1, title: '春日读书打卡挑战', type: '打卡', startDate: '2024-05-01', endDate: '2024-05-31', participants: 1234, description: '每日阅读打卡活动', status: 'ongoing' },
-  { id: 2, title: '科幻小说共读活动', type: '共读', startDate: '2024-04-15', endDate: '2024-05-15', participants: 567, description: '一起读科幻小说', status: 'ongoing' },
-  { id: 3, title: '世界读书日特别活动', type: '签到', startDate: '2024-04-23', endDate: '2024-04-23', participants: 3456, description: '读书日签到活动', status: 'ended' },
-]
+const typeMap: Record<string, { color: string; text: string }> = {
+  checkin: { color: 'blue', text: '打卡' },
+  coread: { color: 'green', text: '共读' },
+  signin: { color: 'orange', text: '签到' },
+}
 
 const statusMap: Record<string, { color: string; text: string }> = {
-  ongoing: { color: 'success', text: '进行中' },
+  active: { color: 'success', text: '进行中' },
   ended: { color: 'default', text: '已结束' },
+  cancelled: { color: 'error', text: '已取消' },
 }
 
 export default function ActivitiesPage() {
-  const [activities, setActivities] = useState<Activity[]>(mockActivities)
+  const [activities, setActivities] = useState<Activity[]>([])
+  const [loading, setLoading] = useState(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isViewModalOpen, setIsViewModalOpen] = useState(false)
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null)
   const [createForm] = Form.useForm()
-  const [editForm] = Form.useForm()
 
-  const handleCreate = (values: { title: string; type: string; description: string; participants: number; dateRange: [Dayjs, Dayjs] }) => {
-    const newActivity: Activity = {
-      id: activities.length + 1,
-      title: values.title,
-      type: values.type,
-      description: values.description,
-      participants: values.participants || 0,
-      startDate: values.dateRange[0].format('YYYY-MM-DD'),
-      endDate: values.dateRange[1].format('YYYY-MM-DD'),
-      status: 'ongoing',
+  const loadActivities = async () => {
+    setLoading(true)
+    try {
+      const res = await activityApi.getActivities()
+      setActivities(res.data || [])
+    } catch (error: unknown) {
+      const err = error as Error
+      message.error(err.message || '获取活动列表失败')
+    } finally {
+      setLoading(false)
     }
-    setActivities([...activities, newActivity])
-    setIsCreateModalOpen(false)
-    createForm.resetFields()
-    message.success('活动创建成功')
   }
 
-  const handleEdit = (values: { title: string; type: string; description: string; participants: number; dateRange: [Dayjs, Dayjs] }) => {
-    if (!selectedActivity) return
-    
-    setActivities(activities.map(activity => 
-      activity.id === selectedActivity.id 
-        ? {
-            ...activity,
-            title: values.title,
-            type: values.type,
-            description: values.description,
-            participants: values.participants,
-            startDate: values.dateRange[0].format('YYYY-MM-DD'),
-            endDate: values.dateRange[1].format('YYYY-MM-DD'),
-          }
-        : activity
-    ))
-    setIsEditModalOpen(false)
-    editForm.resetFields()
-    message.success('活动更新成功')
+  useEffect(() => {
+    loadActivities()
+  }, [])
+
+  const handleCreate = async (values: { title: string; type: string; description: string; dateRange: [Dayjs, Dayjs] }) => {
+    try {
+      await activityApi.createActivity({
+        title: values.title,
+        description: values.description || '',
+        type: values.type,
+        start_time: values.dateRange[0].format('YYYY-MM-DD HH:mm:ss'),
+        end_time: values.dateRange[1].format('YYYY-MM-DD HH:mm:ss'),
+      })
+      message.success('活动创建成功，已通知所有用户')
+      setIsCreateModalOpen(false)
+      createForm.resetFields()
+      loadActivities()
+    } catch (error: unknown) {
+      const err = error as Error
+      message.error(err.message || '创建失败')
+    }
   }
 
-  const handleStop = (activity: Activity) => {
+  const handleStop = async (activity: Activity) => {
     Modal.confirm({
       title: '停止活动',
       content: `确定要停止活动 "${activity.title}" 吗？`,
       okText: '确定',
       cancelText: '取消',
-      onOk: () => {
-        setActivities(activities.map(a => 
-          a.id === activity.id ? { ...a, status: 'ended' as const } : a
-        ))
-        message.success('活动已停止')
+      onOk: async () => {
+        try {
+          await activityApi.updateActivity(activity.id, {
+            title: activity.title,
+            description: activity.description,
+            start_time: activity.start_time,
+            end_time: activity.end_time,
+          })
+          message.success('活动已停止')
+          loadActivities()
+        } catch (error: unknown) {
+          const err = error as Error
+          message.error(err.message || '操作失败')
+        }
       },
     })
   }
@@ -95,30 +103,35 @@ export default function ActivitiesPage() {
     setIsViewModalOpen(true)
   }
 
-  const handleEditClick = (activity: Activity) => {
-    setSelectedActivity(activity)
-    editForm.setFieldsValue({
-      title: activity.title,
-      type: activity.type,
-      description: activity.description,
-      participants: activity.participants,
-      dateRange: [dayjs(activity.startDate), dayjs(activity.endDate)],
-    })
-    setIsEditModalOpen(true)
-  }
-
   const columns = [
     { title: '活动名称', dataIndex: 'title', key: 'title' },
-    { title: '类型', dataIndex: 'type', key: 'type' },
-    { title: '开始时间', dataIndex: 'startDate', key: 'startDate' },
-    { title: '结束时间', dataIndex: 'endDate', key: 'endDate' },
-    { title: '参与人数', dataIndex: 'participants', key: 'participants' },
+    { 
+      title: '类型', 
+      dataIndex: 'type', 
+      key: 'type',
+      render: (type: string) => {
+        const { color, text } = typeMap[type] || { color: 'default', text: type }
+        return <Tag color={color}>{text}</Tag>
+      }
+    },
+    { 
+      title: '开始时间', 
+      dataIndex: 'start_time', 
+      key: 'start_time',
+      render: (time: string) => time ? time.split('T')[0] : '-'
+    },
+    { 
+      title: '结束时间', 
+      dataIndex: 'end_time', 
+      key: 'end_time',
+      render: (time: string) => time ? time.split('T')[0] : '-'
+    },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => {
-        const { color, text } = statusMap[status]
+        const { color, text } = statusMap[status] || { color: 'default', text: status }
         return <Tag color={color}>{text}</Tag>
       }
     },
@@ -128,11 +141,8 @@ export default function ActivitiesPage() {
       render: (_: unknown, record: Activity) => (
         <Space size="small">
           <Button type="text" icon={<EyeOutlined />} size="small" onClick={() => handleView(record)}>查看</Button>
-          {record.status === 'ongoing' && (
-            <>
-              <Button type="text" icon={<EditOutlined />} size="small" onClick={() => handleEditClick(record)}>编辑</Button>
-              <Button type="text" danger icon={<StopOutlined />} size="small" onClick={() => handleStop(record)}>停止</Button>
-            </>
+          {record.status === 'active' && (
+            <Button type="text" danger icon={<StopOutlined />} size="small" onClick={() => handleStop(record)}>停止</Button>
           )}
         </Space>
       ),
@@ -143,6 +153,7 @@ export default function ActivitiesPage() {
     <div>
       <Card
         title="活动管理"
+        styles={{ bodyStyle: { paddingTop: 0 } }}
         extra={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateModalOpen(true)}>
             创建活动
@@ -153,6 +164,7 @@ export default function ActivitiesPage() {
           dataSource={activities}
           columns={columns}
           rowKey="id"
+          loading={loading}
           pagination={{ pageSize: 10 }}
         />
       </Card>
@@ -163,46 +175,19 @@ export default function ActivitiesPage() {
         open={isCreateModalOpen}
         onOk={() => createForm.submit()}
         onCancel={() => setIsCreateModalOpen(false)}
-        okText="确定"
+        okText="创建"
         cancelText="取消"
       >
         <Form form={createForm} layout="vertical" onFinish={handleCreate}>
           <Form.Item name="title" label="活动名称" rules={[{ required: true, message: '请输入活动名称' }]}>
             <Input placeholder="请输入活动名称" />
           </Form.Item>
-          <Form.Item name="type" label="活动类型" rules={[{ required: true, message: '请输入活动类型' }]}>
-            <Input placeholder="如：打卡、共读、签到" />
-          </Form.Item>
-          <Form.Item name="participants" label="参与人数">
-            <Input type="number" placeholder="请输入参与人数" />
-          </Form.Item>
-          <Form.Item name="description" label="活动描述">
-            <Input.TextArea rows={3} placeholder="请输入活动描述" />
-          </Form.Item>
-          <Form.Item name="dateRange" label="活动时间" rules={[{ required: true, message: '请选择活动时间' }]}>
-            <DatePicker.RangePicker style={{ width: '100%' }} />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* 编辑活动弹窗 */}
-      <Modal
-        title="编辑活动"
-        open={isEditModalOpen}
-        onOk={() => editForm.submit()}
-        onCancel={() => setIsEditModalOpen(false)}
-        okText="确定"
-        cancelText="取消"
-      >
-        <Form form={editForm} layout="vertical" onFinish={handleEdit}>
-          <Form.Item name="title" label="活动名称" rules={[{ required: true, message: '请输入活动名称' }]}>
-            <Input placeholder="请输入活动名称" />
-          </Form.Item>
-          <Form.Item name="type" label="活动类型" rules={[{ required: true, message: '请输入活动类型' }]}>
-            <Input placeholder="如：打卡、共读、签到" />
-          </Form.Item>
-          <Form.Item name="participants" label="参与人数">
-            <Input type="number" placeholder="请输入参与人数" />
+          <Form.Item name="type" label="活动类型" rules={[{ required: true, message: '请选择活动类型' }]} initialValue="checkin">
+            <Select placeholder="请选择活动类型">
+              <Select.Option value="checkin">打卡</Select.Option>
+              <Select.Option value="coread">共读</Select.Option>
+              <Select.Option value="signin">签到</Select.Option>
+            </Select>
           </Form.Item>
           <Form.Item name="description" label="活动描述">
             <Input.TextArea rows={3} placeholder="请输入活动描述" />
@@ -225,14 +210,17 @@ export default function ActivitiesPage() {
         {selectedActivity && (
           <Descriptions column={1} bordered>
             <Descriptions.Item label="活动名称">{selectedActivity.title}</Descriptions.Item>
-            <Descriptions.Item label="活动类型">{selectedActivity.type}</Descriptions.Item>
+            <Descriptions.Item label="活动类型">
+              <Tag color={typeMap[selectedActivity.type]?.color || 'default'}>
+                {typeMap[selectedActivity.type]?.text || selectedActivity.type}
+              </Tag>
+            </Descriptions.Item>
             <Descriptions.Item label="活动描述">{selectedActivity.description || '无'}</Descriptions.Item>
-            <Descriptions.Item label="参与人数">{selectedActivity.participants}</Descriptions.Item>
-            <Descriptions.Item label="开始时间">{selectedActivity.startDate}</Descriptions.Item>
-            <Descriptions.Item label="结束时间">{selectedActivity.endDate}</Descriptions.Item>
+            <Descriptions.Item label="开始时间">{selectedActivity.start_time?.split('T')[0]}</Descriptions.Item>
+            <Descriptions.Item label="结束时间">{selectedActivity.end_time?.split('T')[0]}</Descriptions.Item>
             <Descriptions.Item label="状态">
-              <Tag color={statusMap[selectedActivity.status].color}>
-                {statusMap[selectedActivity.status].text}
+              <Tag color={statusMap[selectedActivity.status]?.color || 'default'}>
+                {statusMap[selectedActivity.status]?.text || selectedActivity.status}
               </Tag>
             </Descriptions.Item>
           </Descriptions>

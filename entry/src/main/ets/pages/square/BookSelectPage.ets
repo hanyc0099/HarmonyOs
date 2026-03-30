@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI'
 import { promptAction } from '@kit.ArkUI'
 import { bookApi, HotBook } from '../../api/index'
+import { httpClient } from '../../api/HttpClient'
 
 interface SimpleBook {
   id: number
@@ -79,12 +80,19 @@ struct BookSelectPage {
   BookItem(book: HotBook) {
     Row() {
       Stack() {
-        Column()
-          .width(60).height(80)
-          .borderRadius(4)
-          .backgroundColor('#D0E4FF')
-        Text(book.title ? book.title.charAt(0) : '?')
-          .fontSize(20).fontWeight(FontWeight.Bold).fontColor('#1E6FFF')
+        if (book.cover) {
+          Image(httpClient.getMediaUrl(book.cover))
+            .width(60).height(80)
+            .borderRadius(4)
+            .objectFit(ImageFit.Cover)
+        } else {
+          Column()
+            .width(60).height(80)
+            .borderRadius(4)
+            .backgroundColor('#D0E4FF')
+          Text(book.title ? book.title.charAt(0) : '?')
+            .fontSize(20).fontWeight(FontWeight.Bold).fontColor('#1E6FFF')
+        }
       }
       .margin({ right: 12 })
 

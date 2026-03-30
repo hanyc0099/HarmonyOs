@@ -15,6 +15,7 @@ urlpatterns = [
     path('follows/', views.FollowListView.as_view(), name='follows'),
     path('search/', views.UserSearchView.as_view(), name='user_search'),
     path('author-apply/', views.AuthorApplyView.as_view(), name='author_apply'),
+    path('author-apply/status/', views.AuthorApplyStatusView.as_view(), name='author_apply_status'),
     path('send-code/', views.SendCodeView.as_view(), name='send_code'),
     path('verify-code/', views.VerifyCodeView.as_view(), name='verify_code'),
     path('reset-password/', views.ResetPasswordView.as_view(), name='reset_password'),

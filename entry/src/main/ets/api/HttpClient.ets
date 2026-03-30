@@ -3,8 +3,8 @@ import { promptAction } from '@kit.ArkUI'
 import fileIo from '@ohos.file.fs'
 import util from '@ohos.util'
 
-const BASE_URL = 'http://192.168.10.4:8000/api'
-const MEDIA_BASE_URL = 'http://192.168.10.4:8000'
+const BASE_URL = 'http://100.90.13.99:8000/api'
+const MEDIA_BASE_URL = 'http://100.90.13.99:8000'
 
 interface RequestOptions {
   hideError?: boolean

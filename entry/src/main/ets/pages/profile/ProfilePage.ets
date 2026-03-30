@@ -33,6 +33,7 @@ struct ProfilePage {
       items: [
         { label: '阅读周报', value: '', route: 'pages/profile/WeeklyReportPage' },
         { label: '我的书架', value: '', route: 'pages/shelf/ShelfPage' },
+        { label: '申请成为作家', value: '', route: 'pages/profile/AuthorApplyPage' },
         { label: '举报记录', value: '', route: 'pages/profile/ReportPage' },
       ]
     },

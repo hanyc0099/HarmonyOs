@@ -242,6 +242,11 @@ struct BookDetailPage {
   @State isReviewDialogOpen: boolean = false
   @State reviewContent: string = ''
 
+  @State isReportDialogOpen: boolean = false
+  @State reportReason: string = ''
+  @State reportDescription: string = ''
+  reportReasons: string[] = ['内容违规', '侵权抄袭', '虚假宣传', '其他问题']
+
   async submitReview() {
     if (!this.reviewContent.trim()) {
       promptAction.showToast({ message: '请输入书评内容', duration: 2000 })
@@ -393,6 +398,104 @@ struct BookDetailPage {
     .borderRadius(12)
   }
 
+  async submitReport() {
+    if (!this.reportReason) {
+      promptAction.showToast({ message: '请选择举报原因', duration: 2000 })
+      return
+    }
+    const res = await socialApi.report('book', this.bookId, this.reportReason, this.reportDescription)
+    if (res.code === 200) {
+      promptAction.showToast({ message: '举报已提交', duration: 2000 })
+      this.isReportDialogOpen = false
+      this.reportReason = ''
+      this.reportDescription = ''
+    } else if (res.code === 401) {
+      promptAction.showToast({ message: '请先登录', duration: 2000 })
+      router.replaceUrl({ url: 'pages/LoginPage' })
+    } else {
+      promptAction.showToast({ message: res.message || '举报失败', duration: 2000 })
+    }
+  }
+
+  @Builder
+  ReportDialog() {
+    Column() {
+      Text('举报书籍')
+        .fontSize(18)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#1A1A2E')
+        .margin({ bottom: 16 })
+
+      Text('请选择举报原因：')
+        .fontSize(14)
+        .fontColor('#6B7A99')
+        .alignSelf(ItemAlign.Start)
+        .margin({ bottom: 8 })
+
+      Column() {
+        ForEach(this.reportReasons, (reason: string) => {
+          Row() {
+            Text(reason)
+              .fontSize(14)
+              .fontColor(this.reportReason === reason ? '#1E6FFF' : '#1A1A2E')
+              .layoutWeight(1)
+            if (this.reportReason === reason) {
+              Text('✓')
+                .fontSize(14)
+                .fontColor('#1E6FFF')
+            }
+          }
+          .width('100%')
+          .padding(12)
+          .backgroundColor(this.reportReason === reason ? '#E8F0FF' : '#F4F6FA')
+          .borderRadius(8)
+          .margin({ bottom: 8 })
+          .onClick(() => { this.reportReason = reason })
+        })
+      }
+      .width('100%')
+
+      TextArea({ placeholder: '补充说明（选填）', text: $$this.reportDescription })
+        .width('100%')
+        .height(80)
+        .backgroundColor('#F4F6FA')
+        .borderRadius(8)
+        .padding(12)
+        .fontSize(14)
+        .placeholderColor('#A0ABBE')
+        .margin({ top: 8 })
+
+      Row() {
+        Button('取消')
+          .fontSize(14)
+          .fontColor('#6B7A99')
+          .backgroundColor('#F4F6FA')
+          .borderRadius(20)
+          .padding({ left: 24, right: 24, top: 8, bottom: 8 })
+          .onClick(() => {
+            this.isReportDialogOpen = false
+            this.reportReason = ''
+            this.reportDescription = ''
+          })
+
+        Button('提交')
+          .fontSize(14)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#1E6FFF')
+          .borderRadius(20)
+          .padding({ left: 24, right: 24, top: 8, bottom: 8 })
+          .onClick(() => this.submitReport())
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.SpaceBetween)
+      .margin({ top: 16 })
+    }
+    .width('80%')
+    .padding(24)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12)
+  }
+
   build() {
     Column() {
       // 顶部栏
@@ -403,8 +506,9 @@ struct BookDetailPage {
         Text('书籍详情')
           .fontSize(17).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
           .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('分享')
-          .fontSize(14).fontColor('#1E6FFF').padding(16)
+        Text('举报')
+          .fontSize(14).fontColor('#E74C3C').padding(16)
+          .onClick(() => { this.isReportDialogOpen = true })
       }
       .width('100%').backgroundColor('#FFFFFF')
       .border({ width: { bottom: 1 }, color: '#F0F3F8' })
@@ -467,6 +571,13 @@ struct BookDetailPage {
       dragBar: false,
       onDisappear: () => {
         this.isReviewDialogOpen = false
+      }
+    })
+    .bindSheet(this.isReportDialogOpen, this.ReportDialog(), {
+      height: SheetSize.FIT_CONTENT,
+      dragBar: false,
+      onDisappear: () => {
+        this.isReportDialogOpen = false
       }
     })
   }

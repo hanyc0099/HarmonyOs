@@ -11,6 +11,10 @@ urlpatterns = [
     path('groups/<int:pk>/join/', views.GroupJoinView.as_view(), name='group_join'),
     path('groups/<int:pk>/members/', views.GroupMemberListView.as_view(), name='group_members'),
     path('reports/', views.ReportView.as_view(), name='reports'),
+    path('reports/list/', views.ReportListView.as_view(), name='report_list'),
+    path('reports/<int:pk>/handle/', views.ReportHandleView.as_view(), name='report_handle'),
+    path('reports/admin/', views.AdminReportListView.as_view(), name='admin_reports'),
+    path('reports/admin', views.AdminReportListView.as_view(), name='admin_reports_no_slash'),
 
     # 敏感词接口
     path('sensitive/check/', sensitive_word_views.SensitiveWordCheckView.as_view(), name='sensitive_check'),

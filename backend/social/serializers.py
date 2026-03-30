@@ -93,3 +93,39 @@ class ReportSerializer(serializers.ModelSerializer):
         fields = ['id', 'target_type', 'target_id', 'reason', 'description',
                   'status', 'created_at']
         read_only_fields = ['id', 'status', 'created_at']
+
+
+class ReportListSerializer(serializers.ModelSerializer):
+    target_type_display = serializers.SerializerMethodField()
+    status_display = serializers.SerializerMethodField()
+    reporter = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = ['id', 'reporter', 'target_type', 'target_type_display', 'target_id', 'reason', 
+                  'description', 'status', 'status_display', 'created_at', 'handled_at']
+
+    def get_target_type_display(self, obj):
+        type_map = {
+            'user': '用户',
+            'book': '书籍',
+            'note': '笔记',
+            'comment': '评论'
+        }
+        return type_map.get(obj.target_type, obj.target_type)
+
+    def get_status_display(self, obj):
+        status_map = {
+            'pending': '处理中',
+            'processed': '已处理',
+            'ignored': '已忽略'
+        }
+        return status_map.get(obj.status, obj.status)
+
+    def get_reporter(self, obj):
+        if obj.reporter:
+            return {
+                'nickname': obj.reporter.nickname,
+                'phone': obj.reporter.phone
+            }
+        return None

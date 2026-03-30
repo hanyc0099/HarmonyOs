@@ -16,7 +16,11 @@ struct SettingsPage {
       const res = await userApi.getProfile()
       if (res.code === 200 && res.data) {
         const user: User = res.data
-        this.phone = user.phone.substring(0, 3) + '****' + user.phone.substring(7)
+        if (user.phone && user.phone.length >= 11) {
+          this.phone = user.phone.substring(0, 3) + '****' + user.phone.substring(7, 11)
+        } else {
+          this.phone = user.phone || '未设置'
+        }
       }
     } catch (error) {
       console.error('Load user info error:', error)
@@ -42,8 +46,7 @@ struct SettingsPage {
           Column() {
             // 设置项
             Column() {
-              this.SettingRow('手机号', this.phone, 'pages/profile/ChangePhonePage')
-              this.SettingRow('修改密码', '******', 'pages/profile/ChangePasswordPage')
+              this.SettingRow('修改密码', 'pages/profile/ChangePasswordPage')
             }
             .backgroundColor('#FFFFFF').borderRadius(12)
             .margin({ left: 12, right: 12, top: 16, bottom: 12 })
@@ -111,18 +114,15 @@ struct SettingsPage {
   }
 
   @Builder
-  SettingRow(label: string, value: string, route: string) {
+  SettingRow(label: string, route: string) {
     Row() {
       Text(label)
         .fontSize(15).fontColor('#1A1A2E').layoutWeight(1)
-      Text(value)
-        .fontSize(14).fontColor('#A0ABBE').margin({ right: 8 })
       Text('›')
         .fontSize(18).fontColor('#C0C8D8')
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 16, bottom: 16 })
-    .border({ width: { bottom: 1 }, color: '#F0F3F8' })
     .alignItems(VerticalAlign.Center)
     .onClick(() => { router.pushUrl({ url: route }) })
   }

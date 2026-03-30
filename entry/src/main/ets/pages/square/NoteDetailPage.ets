@@ -13,6 +13,9 @@ struct NoteDetailPage {
   @State commentText: string = ''
   @State isLiked: boolean = false
   @State currentUserId: number = 0
+  @State showReportDialog: boolean = false
+  @State reportReason: string = ''
+  @State reportDescription: string = ''
 
   aboutToAppear() {
     const params = router.getParams() as Record<string, number>
@@ -96,6 +99,31 @@ struct NoteDetailPage {
     } else if (res.code === 401) {
       promptAction.showToast({ message: '请先登录', duration: 2000 })
       router.replaceUrl({ url: 'pages/LoginPage' })
+    }
+  }
+
+  async submitReport() {
+    if (!this.reportReason.trim()) {
+      promptAction.showToast({ message: '请选择举报原因', duration: 2000 })
+      return
+    }
+
+    try {
+      const res = await socialApi.report('note', this.noteId, this.reportReason, this.reportDescription)
+      if (res.code === 200) {
+        promptAction.showToast({ message: '举报已提交，我们会尽快处理', duration: 2000 })
+        this.showReportDialog = false
+        this.reportReason = ''
+        this.reportDescription = ''
+      } else if (res.code === 401) {
+        promptAction.showToast({ message: '请先登录', duration: 2000 })
+        router.replaceUrl({ url: 'pages/LoginPage' })
+      } else {
+        promptAction.showToast({ message: res.message || '举报失败', duration: 2000 })
+      }
+    } catch (error) {
+      console.error('Submit report error:', error)
+      promptAction.showToast({ message: '举报失败，请重试', duration: 2000 })
     }
   }
 
@@ -258,6 +286,9 @@ struct NoteDetailPage {
           .layoutWeight(1).textAlign(TextAlign.Center)
         Text('···')
           .fontSize(20).fontColor('#1A1A2E').padding(16)
+          .bindMenu([
+            { value: '举报', action: () => { this.showReportDialog = true } }
+          ], { onDisappear: () => {} })
       }
       .width('100%').backgroundColor('#FFFFFF')
       .border({ width: { bottom: 1 }, color: '#F0F3F8' })
@@ -331,5 +362,82 @@ struct NoteDetailPage {
       }
     }
     .width('100%').height('100%').backgroundColor('#F4F6FA')
+    .bindSheet(this.showReportDialog, this.ReportDialog(), {
+      height: SheetSize.FIT_CONTENT,
+      dragBar: false,
+      onDisappear: () => {
+        this.showReportDialog = false
+      }
+    })
+  }
+
+  @Builder
+  ReportDialog() {
+    Column() {
+      Text('举报内容')
+        .fontSize(18).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
+        .margin({ bottom: 16 })
+
+      Column() {
+        Text('举报原因')
+          .fontSize(14).fontColor('#6B7A99')
+          .margin({ bottom: 8 })
+
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(['内容违规', '侵权投诉', '虚假信息', '恶意攻击', '其他'], (reason: string) => {
+            Text(reason)
+              .fontSize(13).fontColor(this.reportReason === reason ? '#FFFFFF' : '#1A1A2E')
+              .backgroundColor(this.reportReason === reason ? '#1E6FFF' : '#F4F6FA')
+              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+              .borderRadius(16)
+              .margin({ right: 8, bottom: 8 })
+              .onClick(() => { this.reportReason = reason })
+          })
+        }
+      }
+      .width('100%')
+      .margin({ bottom: 16 })
+
+      Column() {
+        Text('详细描述（选填）')
+          .fontSize(14).fontColor('#6B7A99')
+          .margin({ bottom: 8 })
+
+        TextArea({ placeholder: '请描述举报原因...', text: $$this.reportDescription })
+          .width('100%').height(100)
+          .backgroundColor('#F4F6FA').borderRadius(8)
+          .padding(12)
+          .fontSize(14)
+          .placeholderColor('#A0ABBE')
+      }
+      .width('100%')
+      .margin({ bottom: 16 })
+
+      Row() {
+        Button('取消')
+          .fontSize(14).fontColor('#6B7A99')
+          .backgroundColor('#F4F6FA').borderRadius(20)
+          .layoutWeight(1)
+          .onClick(() => {
+            this.showReportDialog = false
+            this.reportReason = ''
+            this.reportDescription = ''
+          })
+
+        Button('提交举报')
+          .fontSize(14).fontColor('#FFFFFF')
+          .backgroundColor(this.reportReason ? '#1E6FFF' : '#A0ABBE')
+          .borderRadius(20)
+          .layoutWeight(1)
+          .margin({ left: 12 })
+          .enabled(!!this.reportReason)
+          .onClick(() => this.submitReport())
+      }
+      .width('100%')
+    }
+    .width('90%')
+    .padding(24)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(16)
   }
 }

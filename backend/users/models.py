@@ -98,15 +98,26 @@ class Message(models.Model):
 
 
 class Notification(models.Model):
-    TYPE_CHOICES = [('system', '系统'), ('activity', '活动'), ('like', '点赞'), ('comment', '评论'), ('follow', '关注')]
+    TYPE_CHOICES = [
+        ('system', '系统'), 
+        ('activity', '活动'), 
+        ('like', '点赞'), 
+        ('comment', '评论'), 
+        ('follow', '关注'),
+        ('report', '举报处理'),
+        ('content_audit', '内容审核')
+    ]
 
-    user       = models.ForeignKey(User, on_delete=models.CASCADE, db_column='user_id', related_name='notifications')
-    type       = models.CharField('通知类型', max_length=10, choices=TYPE_CHOICES)
-    title      = models.CharField('标题', max_length=100)
-    content    = models.TextField('内容')
-    is_read    = models.BooleanField('是否已读', default=False)
-    created_at = models.DateTimeField('发送时间', auto_now_add=True)
+    user        = models.ForeignKey(User, on_delete=models.CASCADE, db_column='user_id', related_name='notifications')
+    type        = models.CharField('通知类型', max_length=15, choices=TYPE_CHOICES)
+    title       = models.CharField('标题', max_length=100)
+    content     = models.TextField('内容')
+    target_type = models.CharField('目标类型', max_length=20, blank=True, default='')
+    target_id   = models.IntegerField('目标ID', null=True, blank=True)
+    is_read     = models.BooleanField('是否已读', default=False)
+    created_at  = models.DateTimeField('发送时间', auto_now_add=True)
 
     class Meta:
         db_table = 'notification'
         verbose_name = '通知'
+        ordering = ['-created_at']

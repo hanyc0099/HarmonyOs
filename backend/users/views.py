@@ -9,6 +9,7 @@ from .serializers import (
     UserRegisterSerializer, UserLoginSerializer, UserSerializer,
     UserBriefSerializer, FollowSerializer, MessageSerializer, NotificationSerializer
 )
+from .notifications import notify_follow
 
 
 class RegisterView(APIView):
@@ -440,6 +441,9 @@ class FollowListView(APIView):
                 'message': '取消关注成功'
             })
 
+        follower_name = request.user.nickname or request.user.phone[:3] + '****' + request.user.phone[7:]
+        notify_follow(user_id=followee_id, follower_name=follower_name)
+
         return Response({
             'code': 200,
             'message': '关注成功',
@@ -489,7 +493,6 @@ class AuthorApplyView(APIView):
     def post(self, request):
         from .serializers import AuthorApplySerializer
 
-        # 检查是否已申请
         if hasattr(request.user, 'author_applies') and request.user.author_applies.filter(
             status='pending'
         ).exists():
@@ -512,7 +515,57 @@ class AuthorApplyView(APIView):
         }, status=status.HTTP_400_BAD_REQUEST)
 
 
-# 验证码存储（生产环境应使用Redis）
+class AuthorApplyStatusView(APIView):
+    """查询作家认证申请状态"""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from .models import AuthorApply
+
+        user = request.user
+
+        if user.role == 'author':
+            return Response({
+                'code': 200,
+                'data': {
+                    'is_author': True,
+                    'status': 'approved',
+                    'message': '您已是作家'
+                }
+            })
+
+        latest_apply = AuthorApply.objects.filter(user=user).order_by('-created_at').first()
+
+        if not latest_apply:
+            return Response({
+                'code': 200,
+                'data': {
+                    'is_author': False,
+                    'status': None,
+                    'message': '暂未申请'
+                }
+            })
+
+        status_messages = {
+            'pending': '申请审核中，请耐心等待',
+            'approved': '申请已通过',
+            'rejected': '申请未通过'
+        }
+
+        return Response({
+            'code': 200,
+            'data': {
+                'is_author': False,
+                'status': latest_apply.status,
+                'message': status_messages.get(latest_apply.status, ''),
+                'intro': latest_apply.intro,
+                'remark': latest_apply.remark,
+                'created_at': latest_apply.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+                'reviewed_at': latest_apply.reviewed_at.strftime('%Y-%m-%d %H:%M:%S') if latest_apply.reviewed_at else None
+            }
+        })
+
+
 verification_codes = {}
 
 
@@ -635,19 +688,31 @@ class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"Change password request received")
+        logger.info(f"Request content type: {request.content_type}")
+        logger.info(f"Request data: {request.data}")
+        
         old_password = request.data.get('old_password')
         new_password = request.data.get('new_password')
+        
+        logger.info(f"old_password exists: {bool(old_password)}, new_password exists: {bool(new_password)}")
 
         if not old_password or not new_password:
             return Response({
                 'code': 400,
-                'message': '参数不完整'
+                'message': '参数不完整',
+                'detail': f'old_password: {bool(old_password)}, new_password: {bool(new_password)}'
             }, status=status.HTTP_400_BAD_REQUEST)
 
         user = request.user
+        logger.info(f"User: {user.phone}")
 
         # 验证原密码
         if not user.check_password(old_password):
+            logger.info(f"Old password check failed for user: {user.phone}")
             return Response({
                 'code': 400,
                 'message': '原密码错误'
@@ -656,6 +721,7 @@ class ChangePasswordView(APIView):
         # 修改密码
         user.set_password(new_password)
         user.save()
+        logger.info(f"Password changed successfully for user: {user.phone}")
 
         return Response({
             'code': 200,
