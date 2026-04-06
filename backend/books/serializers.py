@@ -51,15 +51,21 @@ class ShelfBookSerializer(serializers.ModelSerializer):
     """书架书籍"""
     book_id = serializers.IntegerField(source='book.id', read_only=True)
     title = serializers.CharField(source='book.title', read_only=True)
-    author_name = serializers.CharField(source='book.author.nickname', read_only=True)
+    author_name = serializers.SerializerMethodField()
     category = serializers.CharField(source='book.category', read_only=True)
     cover = serializers.CharField(source='book.cover', read_only=True)
     last_read = serializers.SerializerMethodField()
+    chapter_id = serializers.IntegerField(source='chapter.id', read_only=True, allow_null=True)
 
     class Meta:
         model = ReadProgress
         fields = ['book_id', 'title', 'author_name', 'category', 'cover',
-                  'progress', 'shelf_status', 'last_read']
+                  'progress', 'shelf_status', 'last_read', 'chapter_id']
+
+    def get_author_name(self, obj):
+        if obj.book and obj.book.author:
+            return obj.book.author.nickname or obj.book.author.phone or '未知作者'
+        return '未知作者'
 
     def get_last_read(self, obj):
         from datetime import datetime

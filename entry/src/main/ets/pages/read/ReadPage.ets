@@ -15,18 +15,22 @@ struct ReadPage {
   @State chapterId: number = 0
   @State chapter: ChapterDetail | null = null
   @State fontSize: number = 16
-  @State showMenu: boolean = false
   @State showChapterList: boolean = false
   @State isLoading: boolean = false
   @State chapters: ChapterItem[] = []
+  @State showSettingPanel: boolean = false
+  @State scrollOffset: number = 0
+  @State isAtTop: boolean = true
+  @State isAtBottom: boolean = false
+  private scroller: Scroller = new Scroller()
 
-  aboutToAppear() {
+  async aboutToAppear() {
     const params = router.getParams() as Record<string, number>
     if (params) {
       this.bookId = params.bookId || 0
       this.chapterId = params.chapterId || 0
-      this.loadChapter()
-      this.loadChapters()
+      await this.loadChapters()
+      await this.loadChapter()
     }
   }
 
@@ -51,14 +55,24 @@ struct ReadPage {
   }
 
   async loadChapter() {
-    if (!this.chapterId) return
+    if (!this.chapterId) {
+      if (this.chapters.length === 0) {
+        await this.loadChapters()
+      }
+      if (this.chapters.length > 0) {
+        this.chapterId = this.chapters[0].id
+      } else {
+        promptAction.showToast({ message: '该书暂无章节', duration: 2000 })
+        this.isLoading = false
+        return
+      }
+    }
 
     this.isLoading = true
     try {
       const res = await bookApi.getChapterDetail(this.chapterId)
       if (res.code === 200 && res.data) {
         this.chapter = res.data
-        // 保存阅读进度
         this.saveProgress()
       } else {
         promptAction.showToast({ message: '章节加载失败', duration: 2000 })
@@ -73,7 +87,6 @@ struct ReadPage {
 
   async saveProgress() {
     try {
-      // 计算实际阅读进度百分比
       const progress = this.getProgress()
       await bookApi.saveProgress(this.bookId, this.chapterId, progress)
     } catch (error) {
@@ -85,6 +98,9 @@ struct ReadPage {
     const currentIndex = this.chapters.findIndex(c => c.id === this.chapterId)
     if (currentIndex > 0) {
       this.chapterId = this.chapters[currentIndex - 1].id
+      this.scroller.scrollToIndex(0)
+      this.isAtTop = true
+      this.isAtBottom = false
       await this.loadChapter()
     } else {
       promptAction.showToast({ message: '已经是第一章了', duration: 2000 })
@@ -95,6 +111,9 @@ struct ReadPage {
     const currentIndex = this.chapters.findIndex(c => c.id === this.chapterId)
     if (currentIndex < this.chapters.length - 1) {
       this.chapterId = this.chapters[currentIndex + 1].id
+      this.scroller.scrollToIndex(0)
+      this.isAtTop = true
+      this.isAtBottom = false
       await this.loadChapter()
     } else {
       promptAction.showToast({ message: '已经是最后一章了', duration: 2000 })
@@ -162,9 +181,74 @@ struct ReadPage {
     .position({ x: 0, y: 0 })
   }
 
+  @Builder
+  SettingPanel() {
+    Column() {
+      Blank()
+        .layoutWeight(1)
+        .onClick(() => { this.showSettingPanel = false })
+
+      Column() {
+        Text('阅读设置')
+          .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
+          .margin({ bottom: 20 })
+
+        // 字体大小设置
+        Row() {
+          Text('字体大小')
+            .fontSize(14).fontColor('#6B7A99').layoutWeight(1)
+          Row() {
+            Text('A-')
+              .fontSize(14).fontColor('#1E6FFF')
+              .padding(10)
+              .onClick(() => {
+                if (this.fontSize > 12) {
+                  this.fontSize -= 2
+                }
+              })
+            Text(this.fontSize + 'px')
+              .fontSize(14).fontColor('#1A1A2E').width(50).textAlign(TextAlign.Center)
+            Text('A+')
+              .fontSize(14).fontColor('#1E6FFF')
+              .padding(10)
+              .onClick(() => {
+                if (this.fontSize < 24) {
+                  this.fontSize += 2
+                }
+              })
+          }
+        }
+        .width('100%').margin({ bottom: 20 })
+
+        // 章节导航
+        Row() {
+          Text('上一章')
+            .layoutWeight(1).height(44).textAlign(TextAlign.Center)
+            .fontSize(14).fontColor('#6B7A99')
+            .backgroundColor('#F4F6FA').borderRadius(8)
+            .onClick(() => this.prevChapter())
+          Text('下一章')
+            .layoutWeight(1).height(44).textAlign(TextAlign.Center)
+            .fontSize(14).fontColor('#FFFFFF')
+            .backgroundColor('#1E6FFF').borderRadius(8)
+            .margin({ left: 12 })
+            .onClick(() => this.nextChapter())
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding(24)
+      .backgroundColor('#FFFFFF')
+      .borderRadius({ topLeft: 16, topRight: 16 })
+    }
+    .width('100%').height('100%')
+    .backgroundColor('rgba(0,0,0,0.3)')
+    .position({ x: 0, y: 0 })
+    .zIndex(10)
+  }
+
   build() {
     Stack() {
-      // 阅读内容
       Column() {
         // 顶部栏
         Row() {
@@ -175,9 +259,14 @@ struct ReadPage {
             .fontSize(16).fontWeight(FontWeight.Medium).fontColor('#1A1A2E')
             .layoutWeight(1).textAlign(TextAlign.Center)
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('☰')
-            .fontSize(20).fontColor('#1A1A2E').padding(16)
-            .onClick(() => { this.showChapterList = true })
+          Row() {
+            Text('⚙')
+              .fontSize(18).fontColor('#6B7A99').padding({ right: 12 })
+              .onClick(() => { this.showSettingPanel = true })
+            Text('☰')
+              .fontSize(20).fontColor('#1A1A2E').padding(16)
+              .onClick(() => { this.showChapterList = true })
+          }
         }
         .width('100%')
         .backgroundColor('#FFFFFF')
@@ -191,29 +280,59 @@ struct ReadPage {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          // 正文
-          Scroll() {
+          // 正文区域 - 同时支持上下滚动和左右滑动切换章节
+          Scroll(this.scroller) {
             Column() {
-              Text(this.chapter?.title || '')
-                .fontSize(18)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#1A1A2E')
-                .width('100%')
-                .padding({ left: 24, right: 24, top: 20, bottom: 16 })
-
               Text(this.chapter?.content || '暂无内容')
                 .fontSize(this.fontSize)
                 .fontColor('#2C2C3E')
                 .lineHeight(this.fontSize * 1.9)
                 .width('100%')
-                .padding({ left: 24, right: 24, top: 8, bottom: 40 })
+                .padding({ left: 24, right: 24, top: 12, bottom: 40 })
             }
           }
-          .layoutWeight(1)
+          .width('100%').layoutWeight(1)
           .scrollBar(BarState.Off)
+          .onScroll(() => {
+            const offset = this.scroller.currentOffset()
+            this.isAtTop = offset.yOffset <= 10
+          })
+          .onScrollEnd(() => {
+            const offset = this.scroller.currentOffset()
+            // 滚动结束后，如果偏移量没有变化，说明到达边界
+            if (this.scrollOffset === offset.yOffset && offset.yOffset > 10) {
+              this.isAtBottom = true
+            }
+            this.scrollOffset = offset.yOffset
+          })
+          .parallelGesture(
+            PanGesture({ direction: PanDirection.Horizontal, distance: 30 })
+              .onActionEnd((event: GestureEvent) => {
+                const offsetX = event.offsetX
+                if (offsetX > 60) {
+                  this.prevChapter()
+                } else if (offsetX < -60) {
+                  this.nextChapter()
+                }
+              })
+          )
+          .parallelGesture(
+            PanGesture({ direction: PanDirection.Vertical, distance: 30 })
+              .onActionEnd((event: GestureEvent) => {
+                const offsetY = event.offsetY
+                // 在顶部向上滑动 -> 上一章
+                if (this.isAtTop && offsetY > 50) {
+                  this.prevChapter()
+                }
+                // 在底部向下滑动 -> 下一章
+                else if (this.isAtBottom && offsetY < -50) {
+                  this.nextChapter()
+                }
+              })
+          )
         }
 
-        // 底部进度条
+        // 底部栏
         Column() {
           Row() {
             Text(`${this.getProgress()}%`)
@@ -233,6 +352,18 @@ struct ReadPage {
               .backgroundColor('#1E6FFF').borderRadius(2)
           }
           .width('100%').padding({ left: 16, right: 16, bottom: 12 })
+
+          Row() {
+            Text('目录')
+              .fontSize(12).fontColor('#6B7A99')
+              .onClick(() => { this.showChapterList = true })
+            Blank().layoutWeight(1)
+            Text('设置')
+              .fontSize(12).fontColor('#6B7A99')
+              .onClick(() => { this.showSettingPanel = true })
+          }
+          .width('100%')
+          .padding({ left: 24, right: 24, top: 8, bottom: 8 })
         }
         .backgroundColor('#FFFFFF')
         .border({ width: { top: 1 }, color: '#F0F3F8' })
@@ -240,63 +371,10 @@ struct ReadPage {
       .width('100%').height('100%')
       .backgroundColor('#FAFBFF')
 
-      // 设置菜单
-      if (this.showMenu) {
-        Column() {
-          Blank()
-            .layoutWeight(1)
-            .onClick(() => { this.showMenu = false })
-
-          Column() {
-            Text('阅读设置')
-              .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#1A1A2E')
-              .margin({ bottom: 20 })
-
-            Row() {
-              Text('字体大小')
-                .fontSize(14).fontColor('#6B7A99').layoutWeight(1)
-              Row() {
-                Text('A-')
-                  .fontSize(14).fontColor('#1E6FFF')
-                  .padding(10)
-                  .onClick(() => { if (this.fontSize > 12) this.fontSize -= 2 })
-                Text(this.fontSize + 'px')
-                  .fontSize(14).fontColor('#1A1A2E').width(50).textAlign(TextAlign.Center)
-                Text('A+')
-                  .fontSize(14).fontColor('#1E6FFF')
-                  .padding(10)
-                  .onClick(() => { if (this.fontSize < 24) this.fontSize += 2 })
-              }
-            }
-            .width('100%').margin({ bottom: 16 })
-
-            Row() {
-              Text('上一章')
-                .layoutWeight(1).height(44).textAlign(TextAlign.Center)
-                .fontSize(14).fontColor('#6B7A99')
-                .backgroundColor('#F4F6FA').borderRadius(8)
-                .onClick(() => this.prevChapter())
-              Text('下一章')
-                .layoutWeight(1).height(44).textAlign(TextAlign.Center)
-                .fontSize(14).fontColor('#FFFFFF')
-                .backgroundColor('#1E6FFF').borderRadius(8)
-                .margin({ left: 12 })
-                .onClick(() => this.nextChapter())
-            }
-            .width('100%')
-          }
-          .width('100%')
-          .padding(24)
-          .backgroundColor('#FFFFFF')
-          .borderRadius({ topLeft: 16, topRight: 16 })
-        }
-        .width('100%').height('100%')
-        .backgroundColor('rgba(0,0,0,0.3)')
-        .position({ x: 0, y: 0 })
-        .zIndex(10)
+      if (this.showSettingPanel) {
+        this.SettingPanel()
       }
 
-      // 目录侧滑
       if (this.showChapterList) {
         Column() {
           Row() {

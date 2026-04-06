@@ -96,7 +96,7 @@ class AdminBookListView(APIView):
             result.append({
                 'id': book.id,
                 'title': book.title,
-                'author': book.author.nickname or book.author.phone,
+                'author': (book.author.nickname or book.author.phone) if book.author else '未知作者',
                 'author_id': book.author_id,
                 'category': book.category or '其他',
                 'status': book.status,

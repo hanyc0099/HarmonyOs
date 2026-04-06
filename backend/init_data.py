@@ -97,9 +97,21 @@ def init_journals():
         return
 
     journals_data = [
-        {'title': '科幻前沿', 'description': '每周精选科幻短篇'},
-        {'title': '人文书单', 'description': '编辑推荐人文好书'},
-        {'title': '新锐作家', 'description': '发现优质新人作者'},
+        {
+            'title': '科幻前沿',
+            'description': '每周精选科幻短篇',
+            'cover': 'journals/科幻前沿.jpg'
+        },
+        {
+            'title': '人文书单',
+            'description': '编辑推荐人文好书',
+            'cover': 'journals/人文书单.jpg'
+        },
+        {
+            'title': '新锐作家',
+            'description': '发现优质新人作者',
+            'cover': 'journals/新锐作家.jpg'
+        },
     ]
 
     for data in journals_data:
@@ -108,6 +120,7 @@ def init_journals():
             defaults={
                 'creator': author,
                 'description': data['description'],
+                'cover': data['cover'],
                 'status': 'active'
             }
         )

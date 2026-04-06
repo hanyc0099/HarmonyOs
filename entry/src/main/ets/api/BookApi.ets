@@ -57,6 +57,7 @@ export interface ShelfBook {
   progress: number
   shelf_status: string
   last_read: string
+  chapter_id: number | null
 }
 
 export interface Creator {

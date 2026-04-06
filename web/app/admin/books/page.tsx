@@ -87,7 +87,7 @@ export default function BooksPage() {
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => {
-        const { color, text } = statusMap[status]
+        const { color, text } = statusMap[status] || { color: 'default', text: status || '未知' }
         return <Tag color={color}>{text}</Tag>
       }
     },

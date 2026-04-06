@@ -106,20 +106,20 @@ struct SquarePage {
   NoteCard(item: Note) {
     Column() {
       Row() {
-        if (item.user.avatar) {
+        if (item.user && item.user.avatar) {
           Image(httpClient.getMediaUrl(item.user.avatar))
             .width(38).height(38).borderRadius(19)
             .objectFit(ImageFit.Cover)
             .margin({ right: 10 })
         } else {
-          Text(this.getAvatarText(item.user.nickname))
+          Text(this.getAvatarText(item.user?.nickname || '匿名'))
             .width(38).height(38).borderRadius(19)
             .backgroundColor('#E8F0FF').fontColor('#1E6FFF')
             .fontSize(15).fontWeight(FontWeight.Bold)
             .textAlign(TextAlign.Center).margin({ right: 10 })
         }
         Column() {
-          Text(item.user.nickname)
+          Text(item.user?.nickname || '匿名用户')
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor('#1A1A2E')
           if (item.book_title) {
             Text('读《' + item.book_title + '》')

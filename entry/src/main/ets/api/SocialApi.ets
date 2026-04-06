@@ -9,7 +9,7 @@ export interface NoteUser {
 
 export interface Note {
   id: number
-  user: NoteUser
+  user: NoteUser | null
   book_id: number | null
   book_title: string | null
   content: string

@@ -1,10 +1,9 @@
 from rest_framework import serializers
 from .models import Note, Comment, LikeRecord, BookGroup, GroupMember, Report
-from users.serializers import UserBriefSerializer
 
 
 class NoteSerializer(serializers.ModelSerializer):
-    user = UserBriefSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
     book_title = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
 
@@ -12,6 +11,20 @@ class NoteSerializer(serializers.ModelSerializer):
         model = Note
         fields = ['id', 'user', 'book_id', 'book_title', 'content', 'type',
                   'like_count', 'comment_count', 'is_liked', 'created_at']
+
+    def get_user(self, obj):
+        try:
+            if obj.user_id:
+                user = obj.user
+                return {
+                    'id': user.id,
+                    'nickname': user.nickname or '用户',
+                    'avatar': user.avatar or '',
+                    'role': user.role
+                }
+        except Exception:
+            pass
+        return None
 
     def get_book_title(self, obj):
         if obj.book_id:
@@ -39,11 +52,25 @@ class NoteCreateSerializer(serializers.ModelSerializer):
 
 
 class CommentSerializer(serializers.ModelSerializer):
-    user = UserBriefSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
 
     class Meta:
         model = Comment
         fields = ['id', 'user', 'content', 'like_count', 'created_at']
+
+    def get_user(self, obj):
+        try:
+            if obj.user_id:
+                user = obj.user
+                return {
+                    'id': user.id,
+                    'nickname': user.nickname or '用户',
+                    'avatar': user.avatar or '',
+                    'role': user.role
+                }
+        except Exception:
+            pass
+        return None
 
 
 class CommentCreateSerializer(serializers.ModelSerializer):
@@ -53,7 +80,7 @@ class CommentCreateSerializer(serializers.ModelSerializer):
 
 
 class BookGroupSerializer(serializers.ModelSerializer):
-    creator = UserBriefSerializer(read_only=True)
+    creator = serializers.SerializerMethodField()
     book_title = serializers.SerializerMethodField()
     is_member = serializers.SerializerMethodField()
 
@@ -61,6 +88,20 @@ class BookGroupSerializer(serializers.ModelSerializer):
         model = BookGroup
         fields = ['id', 'name', 'description', 'creator', 'book_id', 'book_title',
                   'member_count', 'is_member', 'created_at']
+
+    def get_creator(self, obj):
+        try:
+            if obj.creator_id:
+                creator = obj.creator
+                return {
+                    'id': creator.id,
+                    'nickname': creator.nickname or '用户',
+                    'avatar': creator.avatar or '',
+                    'role': creator.role
+                }
+        except Exception:
+            pass
+        return None
 
     def get_book_title(self, obj):
         if obj.book_id:
@@ -80,11 +121,25 @@ class BookGroupSerializer(serializers.ModelSerializer):
 
 
 class GroupMemberSerializer(serializers.ModelSerializer):
-    user = UserBriefSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
 
     class Meta:
         model = GroupMember
         fields = ['id', 'user', 'role', 'joined_at']
+
+    def get_user(self, obj):
+        try:
+            if obj.user_id:
+                user = obj.user
+                return {
+                    'id': user.id,
+                    'nickname': user.nickname or '用户',
+                    'avatar': user.avatar or '',
+                    'role': user.role
+                }
+        except Exception:
+            pass
+        return None
 
 
 class ReportSerializer(serializers.ModelSerializer):

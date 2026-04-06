@@ -16,18 +16,17 @@ django.setup()
 
 from django.db import transaction
 from users.models import User
-from books.models import Book
+from books.models import Book, Journal
 
-# 媒体文件目录
 MEDIA_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'media')
 BOOKS_DIR = os.path.join(MEDIA_ROOT, 'books')
 AVATARS_DIR = os.path.join(MEDIA_ROOT, 'avatars')
+JOURNALS_DIR = os.path.join(MEDIA_ROOT, 'journals')
 
-# 确保目录存在
 os.makedirs(BOOKS_DIR, exist_ok=True)
 os.makedirs(AVATARS_DIR, exist_ok=True)
+os.makedirs(JOURNALS_DIR, exist_ok=True)
 
-# 书籍封面图片 URL（使用占位图片服务）
 BOOK_COVERS = {
     '三体': 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=300&h=400&fit=crop',
     '百年孤独': 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=300&h=400&fit=crop',
@@ -39,7 +38,6 @@ BOOK_COVERS = {
     '指环王': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300&h=400&fit=crop',
 }
 
-# 用户头像图片 URL
 AVATAR_IMAGES = [
     'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop',
     'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop',
@@ -48,6 +46,12 @@ AVATAR_IMAGES = [
     'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop',
     'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop',
 ]
+
+JOURNAL_COVERS = {
+    '科幻前沿': 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=200&h=200&fit=crop',
+    '人文书单': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop',
+    '新锐作家': 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=200&h=200&fit=crop',
+}
 
 def download_image(url, filepath):
     """下载图片到指定路径"""
@@ -116,11 +120,36 @@ def update_user_avatars():
         except Exception as e:
             print(f"✗ 更新用户 {user.nickname or user.phone} 头像失败: {e}")
 
+def update_journal_covers():
+    """更新期刊封面"""
+    print("\n" + "=" * 50)
+    print("开始更新期刊封面")
+    print("=" * 50)
+    
+    for title, url in JOURNAL_COVERS.items():
+        try:
+            journal = Journal.objects.filter(title=title).first()
+            if journal:
+                filename = f"{title}.jpg"
+                filepath = os.path.join(JOURNALS_DIR, filename)
+                
+                if download_image(url, filepath):
+                    journal.cover = f"journals/{filename}"
+                    journal.save()
+                    print(f"✓ 已更新《{title}》封面")
+                else:
+                    print(f"✗ 下载《{title}》封面失败")
+            else:
+                print(f"✗ 未找到期刊《{title}》")
+        except Exception as e:
+            print(f"✗ 更新《{title}》失败: {e}")
+
 def main():
     print("开始更新媒体文件...")
     
     update_book_covers()
     update_user_avatars()
+    update_journal_covers()
     
     print("\n" + "=" * 50)
     print("媒体文件更新完成！")

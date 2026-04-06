@@ -38,7 +38,7 @@ class HotBooksView(APIView):
             result.append({
                 'id': book.id,
                 'title': book.title,
-                'author': book.author.nickname or '未知作者',
+                'author': book.author.nickname if book.author else '未知作者',
                 'cover': book.cover or '',
                 'category': book.category or '其他',
                 'rating': round(rating, 1),

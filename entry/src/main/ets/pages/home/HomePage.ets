@@ -14,6 +14,7 @@ interface JournalDisplay {
   id: number
   title: string
   desc: string
+  cover: string
 }
 
 @Entry
@@ -72,7 +73,8 @@ struct HomePage {
           displayJournals.push({
             id: j.id,
             title: j.title,
-            desc: j.description || '精彩期刊内容'
+            desc: j.description || '精彩期刊内容',
+            cover: j.cover || ''
           })
         }
         this.journals = displayJournals
@@ -155,7 +157,7 @@ struct HomePage {
   @Builder
   JournalCard(item: JournalDisplay) {
     Row() {
-      Column()
+      Image(item.cover ? httpClient.getMediaUrl(item.cover) : 'https://picsum.photos/seed/journal' + item.id + '/100/100')
         .width(48)
         .height(48)
         .borderRadius(10)

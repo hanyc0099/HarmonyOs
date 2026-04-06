@@ -173,7 +173,12 @@ struct ShelfPage {
           .padding({ left: 14, right: 14, top: 6, bottom: 6 })
           .borderRadius(20)
           .onClick(() => {
-            router.pushUrl({ url: 'pages/read/ReadPage', params: { bookId: item.book_id } })
+            if (item.chapter_id) {
+              router.pushUrl({ url: 'pages/read/ReadPage', params: { bookId: item.book_id, chapterId: item.chapter_id } })
+            } else {
+              // 没有章节ID，跳转到书籍详情页
+              router.pushUrl({ url: 'pages/read/BookDetailPage', params: { bookId: item.book_id } })
+            }
           })
       } else if (item.shelf_status === 'finished') {
         // 已读状态也可以点击重读
@@ -183,7 +188,7 @@ struct ShelfPage {
           .padding({ left: 14, right: 14, top: 6, bottom: 6 })
           .borderRadius(20)
           .onClick(() => {
-            router.pushUrl({ url: 'pages/read/ReadPage', params: { bookId: item.book_id } })
+            router.pushUrl({ url: 'pages/read/BookDetailPage', params: { bookId: item.book_id } })
           })
       }
     }
